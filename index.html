@@ -1760,6 +1760,51 @@ function renderPhotoDay() {
     (n ? ' <span style="opacity:.7">· снято ' + n + "</span>" : "");
 }
 
+function compressImage(file, maxSide, quality) {
+  return new Promise(function (resolve, reject) {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = function () {
+      const k = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const w = Math.round(img.width * k), h = Math.round(img.height * k);
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      c.toBlob(function (b) { resolve(b); }, "image/jpeg", quality || 0.82);
+    };
+    img.onerror = function (e) { URL.revokeObjectURL(url); reject(e); };
+    img.src = url;
+  });
+}
+
+async function shareShot() {
+  const pick = document.createElement("input");
+  pick.type = "file";
+  pick.accept = "image/*";
+  pick.onchange = async function () {
+    const f = pick.files && pick.files[0];
+    if (!f) return;
+    try {
+      const blob = await compressImage(f, 1400, 0.82);
+      const file = new File([blob], "kadr.jpg", { type: "image/jpeg" });
+      const msg = "Кадр дня · " + photoTheme();
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], text: msg });
+      } else if (navigator.share) {
+        await navigator.share({ text: msg + " · " + (location.origin + location.pathname) });
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "kadr-" + dayNumber() + ".jpg";
+        a.click();
+        toast("Кадр сохранён — отправь его в чат");
+      }
+    } catch (e) { toast("Не получилось отправить"); }
+  };
+  pick.click();
+}
+
 function markShot() {
   if (!S.shots) S.shots = { n: 0, last: "" };
   if (shotToday()) { toast("Сегодня уже снято"); return; }
@@ -1777,11 +1822,12 @@ function openPhotoDay() {
     '<div class="m-kicker">кадр за кадром</div>' +
     '<div class="m-title">Кадр дня</div>' +
     '<p class="note">Тема сегодня — <b>' + esc(photoTheme()) + "</b>.</p>" +
-    '<p class="note">Один кадр с телефона, без постановки. Покажете друг другу — и этого достаточно.</p>' +
+    '<p class="note">Один кадр с телефона, без постановки. Покажите друг другу — и этого достаточно.</p>' +
     '<p class="note" style="opacity:.7">Тема меняется каждый день' + (((S.shots && S.shots.n) || 0) ? " · снято " + S.shots.n : "") + ".</p>" +
     (shotToday()
       ? '<div class="hint">Сегодняшний кадр уже снят.</div>'
       : '<button class="btn gold" data-act="shotDone">Сняли</button>') +
+    '<button class="btn ghost" data-act="shotShare">Поделиться кадром</button>' +
     '<button class="btn ghost" data-act="close">Закрыть</button>'
   );
 }
@@ -2869,6 +2915,7 @@ document.addEventListener("click", function (ev) {
     case "invYes": pick.no = 0; inviteStep = 1; openInviteAnswer(); break;
     case "invNo": pick.no = pick.no + 1; if (pick.no > 3) { pick.no = 0; inviteStep = 1; } openInviteAnswer(); break;
     case "shotDone": markShot(); break;
+    case "shotShare": shareShot(); break;
     case "invCat": pick.cat = t.dataset.v; pick.opt = ""; inviteStep = 2; openInviteAnswer(); break;
     case "invOpt": pick.opt = t.dataset.v; openInviteAnswer(); break;
     case "invToDate": { if (!pick.opt) { toast("Выбери вариант"); break; } inviteStep = 3; openInviteAnswer(); break; }
