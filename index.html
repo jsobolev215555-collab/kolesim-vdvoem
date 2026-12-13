@@ -170,7 +170,7 @@ label.f{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text
   <div class="actions">
     <button class="act" id="envBtn"><span class="ico">✉️</span><span>Конверты</span><b id="envCount" hidden>0</b></button>
     <button class="act" id="journalBtn"><span class="ico">📖</span><span>Дневник</span></button>
-    <button class="act" id="infoBtn"><span class="ico">💛</span><span>Как играть</span></button>
+    <button class="act" id="infoBtn"><span class="ico">💛</span><span>Правила</span></button>
   </div>
 
   <p class="foot">Всё хранится только на этом телефоне.<br>Стоп-слово есть всегда: сказал — и ход отменён, без обид.</p>
@@ -502,16 +502,16 @@ const DEFAULTS = {
   sync: { pair: null, key: null, rev: 0, lastPull: 0, lastPush: 0 },
   history: [],
   adultOn: false,
+  seenIntro: false,
   spins: 0
 };
 
-let FIRST_RUN = false;
 let S = load();
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) { FIRST_RUN = true; return JSON.parse(JSON.stringify(DEFAULTS)); }
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULTS));
     const got = JSON.parse(raw);
     const out = JSON.parse(JSON.stringify(DEFAULTS));
     Object.keys(out).forEach(k => { if (got[k] !== undefined) out[k] = got[k]; });
@@ -1395,6 +1395,7 @@ function importData() {
         const got = JSON.parse(String(fr.result));
         if (!got || typeof got !== "object") throw new Error("bad");
         S = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), got);
+        S.seenIntro = true;
         save();
         refreshHud();
         renderModes();
@@ -1928,7 +1929,11 @@ function init() {
       location.reload();
     });
   }
-  if (FIRST_RUN) setTimeout(openInfo, 700);
+  if (!S.seenIntro) {
+    S.seenIntro = true;
+    save();
+    setTimeout(openInfo, 650);
+  }
   if (location.hash && location.hash.indexOf("p=") >= 0) setTimeout(connectFromHash, 800);
   startSync();
 }
