@@ -159,7 +159,6 @@ label.f{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text
     <div>
       <div class="brand-title" id="appTitle">Колесим вдвоём</div>
       <div class="brand-sub" id="greet">Женя × Малинка</div>
-      <div class="brand-tag">кадр за кадром</div>
     </div>
     <div class="top-actions">
       <button class="icon-btn" id="infoBtn" aria-label="Правила" title="Правила">📖</button>
@@ -1757,7 +1756,7 @@ function renderPhotoDay() {
   if (!el) return;
   el.hidden = false;
   const n = (S.shots && S.shots.n) || 0;
-  el.innerHTML = "📸 Кадр дня · <b>" + esc(photoTheme()) + "</b>" +
+  el.innerHTML = "📸 <span style=\"letter-spacing:.14em;text-transform:uppercase;font-size:10.5px;opacity:.75\">кадр за кадром</span> · <b>" + esc(photoTheme()) + "</b>" +
     (n ? ' <span style="opacity:.7">· снято ' + n + "</span>" : "");
 }
 
