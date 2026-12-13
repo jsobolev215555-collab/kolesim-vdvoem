@@ -771,7 +771,8 @@ function openJoker() {
     '<label class="f" for="jokerInput">Что выпадет в следующий раз?</label>' +
     '<input id="jokerInput" maxlength="80" placeholder="Например: ужин при свечах без телефонов">' +
     '<div style="height:12px"></div>' +
-    '<button class="btn gold" data-act="jokerSave">Добавить в колесо</button>'
+    '<button class="btn gold" data-act="jokerSave">Добавить в колесо</button>' +
+    '<button class="btn ghost" data-act="close">Отмена</button>'
   );
   setTimeout(function () { const i = $("#jokerInput"); if (i) i.focus(); }, 120);
 }
@@ -807,6 +808,7 @@ function openEnvelopes(autoDraw) {
     "</div>" +
     '<div style="height:14px"></div>' +
     '<button class="btn gold" data-act="drawEnv">Открыть случайное</button>' +
+    '<button class="btn ghost" data-act="close">Закрыть</button>' +
     (S.opened.length ? '<div class="hint">Уже открыто: ' + S.opened.length + "</div>" : "");
   openModal(body);
   if (autoDraw) setTimeout(drawEnvelope, 240);
