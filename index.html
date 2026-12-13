@@ -1779,29 +1779,40 @@ function compressImage(file, maxSide, quality) {
   });
 }
 
-async function shareShot() {
+function fallbackShot(file, msg) {
+  const url = URL.createObjectURL(file);
+  openModal(
+    '<div class="m-emoji">📸</div>' +
+    '<div class="m-kicker">кадр за кадром</div>' +
+    '<div class="m-title">Кадр готов</div>' +
+    '<img src="' + url + '" alt="" style="width:100%;border-radius:14px;margin:8px 0">' +
+    '<p class="note">Система не отдала фото в «Поделиться». Нажми и удерживай картинку — «Сохранить в Фото», потом отправь в наш чат.</p>' +
+    '<a class="btn gold" href="' + url + '" download="kadr.jpg">Скачать</a>' +
+    '<button class="btn ghost" data-act="close">Закрыть</button>'
+  );
+}
+
+function shareShot() {
   const pick = document.createElement("input");
   pick.type = "file";
   pick.accept = "image/*";
-  pick.onchange = async function () {
+  pick.onchange = function () {
     const f = pick.files && pick.files[0];
     if (!f) return;
+    const msg = "Кадр дня · " + photoTheme();
     try {
-      const blob = await compressImage(f, 1400, 0.82);
-      const file = new File([blob], "kadr.jpg", { type: "image/jpeg" });
-      const msg = "Кадр дня · " + photoTheme();
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], text: msg });
-      } else if (navigator.share) {
-        await navigator.share({ text: msg + " · " + (location.origin + location.pathname) });
-      } else {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = "kadr-" + dayNumber() + ".jpg";
-        a.click();
-        toast("Кадр сохранён — отправь его в чат");
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        navigator.share({ files: [f], text: msg }).catch(function () { fallbackShot(f, msg); });
+        return;
       }
-    } catch (e) { toast("Не получилось отправить"); }
+      if (navigator.share) {
+        navigator.share({ text: msg }).then(function () {
+          toast("Отправь фото вручную — ссылка уже в чате");
+        }).catch(function () { fallbackShot(f, msg); });
+        return;
+      }
+    } catch (e) {}
+    fallbackShot(f, msg);
   };
   pick.click();
 }
