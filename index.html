@@ -304,6 +304,7 @@ const KEY = "vinyl-benzin-v1";
 const DEFAULTS = {
   v: 1,
   names: { me: "Женя", her: "Алина", nick: "Малинка" },
+  owner: "me",
   title: "Винил и бензин",
   mode: "evening",
   sound: true,
@@ -313,6 +314,8 @@ const DEFAULTS = {
   custom: [],
   envelopes: { me: [], her: [] },
   opened: [],
+  wishes: [],
+  sync: { pair: null, key: null, rev: 0, lastPull: 0, lastPush: 0 },
   history: [],
   adultOn: false,
   spins: 0
@@ -330,6 +333,31 @@ function load() {
     Object.keys(out).forEach(k => { if (got[k] !== undefined) out[k] = got[k]; });
     out.names = Object.assign({}, DEFAULTS.names, got.names || {});
     out.envelopes = Object.assign({ me: [], her: [] }, got.envelopes || {});
+    if (!Array.isArray(out.wishes)) out.wishes = [];
+    out.sync = Object.assign({ pair: null, key: null, rev: 0, lastPull: 0, lastPush: 0 }, got.sync || {});
+    if (!out.wishes.length) {
+      const legacy = [];
+      (out.envelopes.me || []).forEach(function (w) {
+        if (w && w.t) legacy.push({ id: uid(), t: w.t, at: w.at || Date.now(), who: "me", status: "sealed" });
+      });
+      (out.envelopes.her || []).forEach(function (w) {
+        if (w && w.t) legacy.push({ id: uid(), t: w.t, at: w.at || Date.now(), who: "her", status: "sealed" });
+      });
+      (got.opened || []).forEach(function (w) {
+        if (!w || !w.t) return;
+        const herName = (out.names && out.names.her) || "";
+        legacy.push({
+          id: uid(), t: w.t, at: w.at || Date.now(),
+          who: (herName && w.who === herName) ? "her" : "me",
+          status: "opened", openedAt: w.at || Date.now()
+        });
+      });
+      out.wishes = legacy;
+    }
+    out.wishes.forEach(function (w) {
+      if (w.who === "me") w.who = out.names.me;
+      else if (w.who === "her") w.who = out.names.her;
+    });
     return out;
   } catch (e) {
     return JSON.parse(JSON.stringify(DEFAULTS));
@@ -375,7 +403,7 @@ function refreshHud() {
     pb.title = S.adultOn ? "Приватный контур включён" : "Приватный контур";
   }
   document.title = S.title || "Винил и бензин";
-  const sealed = S.envelopes.me.length + S.envelopes.her.length;
+  const sealed = S.wishes.filter(function (w) { return w.status === "sealed"; }).length;
   const badge = $("#envCount");
   badge.hidden = sealed === 0;
   badge.textContent = sealed;
@@ -790,28 +818,46 @@ function saveJoker() {
 }
 
 /* ============ envelopes ============ */
-function openEnvelopes(autoDraw) {
-  const me = S.envelopes.me, her = S.envelopes.her;
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+function myName() { return S.owner === "her" ? S.names.her : S.names.me; }
+function otherName() { return S.owner === "her" ? S.names.me : S.names.her; }
+function sealedWishes() {
+  return S.wishes.filter(function (w) { return w.status === "sealed"; });
+}
+function wishesOf(name) {
+  return sealedWishes().filter(function (w) { return w.who === name; });
+}
+function openedWishes() {
+  return S.wishes.filter(function (w) { return w.status === "opened"; });
+}
+function openEnvelopes(autoDraw, skipPull) {
+  const me = wishesOf(myName()), her = wishesOf(otherName());
+  const opened = openedWishes();
   const body =
     '<div class="m-emoji">✉️</div>' +
     '<div class="m-kicker">Закрытые конверты</div>' +
     '<div class="m-title">Желания вслепую</div>' +
     '<p class="note">Каждый пишет свои желания. Второй не видит, что внутри — даже после того, как конверт запечатан. Колесо тянет наугад.</p>' +
     '<div class="list">' +
-      '<div class="seal">🔒 <span class="grow"><b>' + esc(S.names.me) + '</b> · ' + me.length + ' ' + plural(me.length, "желание", "желания", "желаний") + "</span></div>" +
-      '<div class="seal">🔒 <span class="grow"><b>' + esc(S.names.her) + '</b> · ' + her.length + ' ' + plural(her.length, "желание", "желания", "желаний") + "</span></div>" +
+      '<div class="seal">🔒 <span class="grow"><b>' + esc(myName()) + '</b> · ' + me.length + ' ' + plural(me.length, "желание", "желания", "желаний") + "</span></div>" +
+      '<div class="seal">🔒 <span class="grow"><b>' + esc(otherName()) + '</b> · ' + her.length + ' ' + plural(her.length, "желание", "желания", "желаний") + "</span></div>" +
     "</div>" +
     '<h3>Добавить</h3>' +
     '<div class="b-row">' +
       '<button class="btn ghost" data-act="addMe">+ Мой конверт</button>' +
-      '<button class="btn ghost" data-act="addHer">+ ' + esc(S.names.her) + "</button>" +
+      '<button class="btn ghost" data-act="addHer">+ ' + esc(otherName()) + "</button>" +
     "</div>" +
     '<div style="height:14px"></div>' +
     '<button class="btn gold" data-act="drawEnv">Открыть случайное</button>' +
     '<button class="btn ghost" data-act="close">Закрыть</button>' +
-    (S.opened.length ? '<div class="hint">Уже открыто: ' + S.opened.length + "</div>" : "");
+    (opened.length ? '<div class="hint">Уже открыто: ' + opened.length + "</div>" : "") +
+    (syncOn() ? '<div class="hint">🔗 ' + esc(syncStatusText()) + "</div>" : "");
   openModal(body);
+  envelopesOpen = true;
   if (autoDraw) setTimeout(drawEnvelope, 240);
+  if (syncOn() && !skipPull) setTimeout(function () { pullState().catch(function () {}); }, 300);
 }
 
 function plural(n, a, b, c) {
@@ -839,30 +885,32 @@ function saveWish(who) {
   const input = $("#wishInput");
   const t = input ? input.value.trim() : "";
   if (!t) { toast("Пусто. Напиши желание"); return; }
-  S.envelopes[who].push({ t: t, at: Date.now() });
+  S.wishes.push({
+    id: uid(), t: t, at: Date.now(),
+    who: who === "her" ? otherName() : myName(),
+    status: "sealed", openedAt: 0
+  });
   save();
   refreshHud();
   openEnvelopes(false);
+  pushSoon();
   toast("Запечатано");
 }
 
 function drawEnvelope() {
-  const all = [];
-  S.envelopes.me.forEach((w, i) => all.push({ who: "me", i: i, w: w }));
-  S.envelopes.her.forEach((w, i) => all.push({ who: "her", i: i, w: w }));
+  const all = sealedWishes();
   if (!all.length) { toast("Конверты пусты"); return; }
   const pick = all[rnd(all.length)];
-  const whoLabel = pick.who === "me" ? S.names.me : S.names.her;
-  if (pick.who === "me") S.envelopes.me.splice(pick.i, 1);
-  else S.envelopes.her.splice(pick.i, 1);
-  S.opened.unshift({ t: pick.w.t, who: whoLabel, at: Date.now() });
-  if (S.opened.length > 60) S.opened.length = 60;
+  const whoLabel = pick.who === myName() ? myName() : (pick.who || otherName());
+  pick.status = "opened";
+  pick.openedAt = Date.now();
   save();
   refreshHud();
+  pushSoon();
   openModal(
     '<div class="m-emoji">💌</div>' +
     '<div class="m-kicker">Из конверта · ' + esc(whoLabel) + '</div>' +
-    '<div class="m-title">' + esc(pick.w.t) + "</div>" +
+    '<div class="m-title">' + esc(pick.t) + "</div>" +
     '<p class="note">Второй узнал это только сейчас. Так и задумано.</p>' +
     '<button class="btn gold" data-act="close">Берёмся</button>'
   );
@@ -952,6 +1000,11 @@ function openSettings() {
     '<input id="setHer" value="' + esc(S.names.her) + '" maxlength="24" placeholder="Её имя">' +
     '<div style="height:8px"></div>' +
     '<input id="setNick" value="' + esc(S.names.nick) + '" maxlength="24" placeholder="Как ты её зовёшь">' +
+    '<div class="hint">Чей это телефон — от этого зависит, в чей конверт пишутся желания.</div>' +
+    '<div class="b-row" style="margin-top:8px">' +
+      '<button class="btn ' + (S.owner === "me" ? "gold" : "ghost") + '" data-owner="me" style="font-size:13px">Телефон ' + esc(S.names.me) + "</button>" +
+      '<button class="btn ' + (S.owner === "her" ? "gold" : "ghost") + '" data-owner="her" style="font-size:13px">Телефон ' + esc(S.names.her) + "</button>" +
+    "</div>" +
 
     '<h3>Звук</h3>' +
     '<div class="row"><div class="grow"><div class="t1">Щелчки колеса</div><div class="t2">Тихий звук на каждом секторе</div></div>' +
@@ -961,6 +1014,18 @@ function openSettings() {
     '<div class="row"><div class="grow"><div class="t1">Только для нас · ' + esc(adultState) + '</div><div class="t2">Когда включён — кнопка в строке режимов. Уровни: флирт → ближе → ещё ближе</div></div>' +
     '<button class="switch' + (S.adultOn ? " on" : "") + '" id="setAdult" aria-label="Приватный контур"></button></div>' +
     '<div class="hint">Сейчас открыт уровень ' + adultLevel() + " из 3. Второй откроется на " + ADULT_XP[1] + " XP контура.</div>" +
+
+    '<h3>Синхронизация</h3>' +
+    (syncOn()
+      ? '<div class="row"><div class="grow"><div class="t1">Пара подключена</div><div class="t2" id="syncState">' + esc(syncStatusText()) + '</div></div><div style="font-size:18px">🔗</div></div>' +
+        '<div style="height:10px"></div>' +
+        '<button class="btn ghost" data-act="syncInvite">Ссылка для ' + esc(S.names.her) + '</button>' +
+        '<button class="btn ghost" data-act="syncNow">Обновить сейчас</button>' +
+        '<button class="btn ghost" data-act="syncOff">Отключить</button>' +
+        '<div class="hint">Желания шифруются на телефоне — даже сервер не видит их текст.</div>'
+      : '<p class="note">Один общий конверт на два телефона: она пишет у себя — ты видишь у себя.</p>' +
+        '<button class="btn ghost" data-act="syncCreate">Создать пару</button>' +
+        '<div class="hint">Без регистрации. Ключ живёт только в ссылке-приглашении.</div>') +
 
     '<h3>Данные</h3>' +
     '<div class="b-row">' +
@@ -977,10 +1042,17 @@ function openSettings() {
 
 function saveSettings() {
   const t = $("#setTitle"), me = $("#setMe"), her = $("#setHer"), nick = $("#setNick");
+  const oldMe = S.names.me, oldHer = S.names.her;
   if (t && t.value.trim()) S.title = t.value.trim();
   if (me && me.value.trim()) S.names.me = me.value.trim();
   if (her && her.value.trim()) S.names.her = her.value.trim();
   if (nick && nick.value.trim()) S.names.nick = nick.value.trim();
+  if (oldMe !== S.names.me || oldHer !== S.names.her) {
+    S.wishes.forEach(function (w) {
+      if (w.who === oldMe) w.who = S.names.me;
+      else if (w.who === oldHer) w.who = S.names.her;
+    });
+  }
   save();
   refreshHud();
   renderModes();
@@ -1049,6 +1121,295 @@ function resetYes() {
   toast("Чистый лист");
 }
 
+/* ============ синхронизация ============ */
+const NTFY = "https://ntfy.sh/";
+let pushTimer = null, pullTimer = null, syncBusy = false;
+
+function syncSupported() {
+  return !!(window.crypto && window.crypto.subtle && window.fetch);
+}
+function syncOn() {
+  return !!(S.sync && S.sync.pair && S.sync.key);
+}
+
+function b64url(buf) {
+  let s = "";
+  const b = new Uint8Array(buf);
+  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function unb64url(str) {
+  const s = String(str).replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(s + "=".repeat((4 - (s.length % 4)) % 4));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function newKey() { return b64url(crypto.getRandomValues(new Uint8Array(32))); }
+function newPair() {
+  const a = "abcdefghijklmnopqrstuvwxyz0123456789";
+  let s = "bz";
+  for (let i = 0; i < 16; i++) s += a[rnd(a.length)];
+  return s;
+}
+function syncKey() {
+  return crypto.subtle.importKey("raw", unb64url(S.sync.key), { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+async function encodeState(obj) {
+  const key = await syncKey();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = new TextEncoder().encode(JSON.stringify(obj));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, data));
+  const joined = new Uint8Array(iv.length + ct.length);
+  joined.set(iv, 0);
+  joined.set(ct, iv.length);
+  return b64url(joined);
+}
+async function decodeState(text) {
+  try {
+    const raw = unb64url(text);
+    const iv = raw.slice(0, 12);
+    const ct = raw.slice(12);
+    const key = await syncKey();
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, ct);
+    return JSON.parse(new TextDecoder().decode(plain));
+  } catch (e) { return null; }
+}
+
+function syncPayload() {
+  const sealed = S.wishes.filter(function (w) { return w.status === "sealed"; });
+  const opened = S.wishes.filter(function (w) { return w.status === "opened"; })
+    .sort(function (a, b) { return (b.openedAt || 0) - (a.openedAt || 0); })
+    .slice(0, 12);
+  return {
+    v: 1,
+    r: Date.now(),
+    w: sealed.concat(opened).map(function (w) {
+      return { i: w.id, t: w.t, a: w.at || 0, h: w.who, o: w.status === "opened" ? 1 : 0, p: w.openedAt || 0 };    })
+  };
+}
+
+function mergePayload(p) {
+  if (!p || !Array.isArray(p.w)) return false;
+  let changed = false;
+  const byId = {};
+  S.wishes.forEach(function (w) { byId[w.id] = w; });
+  p.w.forEach(function (it) {
+    if (!it || !it.i || typeof it.t !== "string") return;
+    const ex = byId[it.i];
+    if (!ex) {
+      let who = it.h;
+      if (who === "her") who = S.names.her;
+      else if (who === "me") who = S.names.me;
+      if (typeof who !== "string" || !who) who = S.names.me;
+      const w = {
+        id: it.i, t: it.t, at: it.a || Date.now(),
+        who: who,
+        status: it.o ? "opened" : "sealed",
+        openedAt: it.o ? (it.p || Date.now()) : 0
+      };
+      S.wishes.push(w);
+      byId[w.id] = w;
+      changed = true;
+    } else if (it.o && ex.status !== "opened") {
+      ex.status = "opened";
+      ex.openedAt = it.p || Date.now();
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+async function pushState() {
+  if (!syncOn() || !syncSupported() || syncBusy) return;
+  syncBusy = true;
+  try {
+    const p = syncPayload();
+    S.sync.rev = p.r;
+    const cipher = await encodeState(p);
+    const parts = [];
+    for (let i = 0; i < cipher.length; i += 3000) parts.push(cipher.slice(i, i + 3000));
+    if (!parts.length) parts.push("");
+    for (let i = 0; i < parts.length; i++) {
+      await fetch(NTFY + S.sync.pair, {
+        method: "POST",
+        body: "BZ1|" + p.r + "|" + i + "|" + parts.length + "|" + parts[i]
+      });
+    }
+    S.sync.lastPush = Date.now();
+    save();
+    updateSyncLabel();
+  } catch (e) {}
+  syncBusy = false;
+}
+
+async function pullState() {
+  if (!syncOn() || !syncSupported() || syncBusy) return false;
+  try {
+    const res = await fetch(NTFY + S.sync.pair + "/json?poll=1&since=all&limit=60&_=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return false;
+    const text = await res.text();
+    const groups = {};
+    text.split("\n").forEach(function (line) {
+      if (!line) return;
+      let m;
+      try { m = JSON.parse(line); } catch (e) { return; }
+      if (!m || m.event !== "message" || typeof m.message !== "string") return;
+      if (m.message.indexOf("BZ1|") !== 0) return;
+      const p = m.message.split("|");
+      if (p.length < 5) return;
+      const rev = p[1], idx = parseInt(p[2], 10), total = parseInt(p[3], 10);
+      if (!rev || isNaN(idx) || !total) return;
+      if (!groups[rev]) groups[rev] = { n: total, parts: [] };
+      groups[rev].parts[idx] = p.slice(4).join("|");
+    });
+    const revs = Object.keys(groups).sort(function (a, b) { return Number(b) - Number(a); });
+    for (let r = 0; r < revs.length; r++) {
+      const g = groups[revs[r]];
+      if (!g || !g.n) continue;
+      let complete = true, cipher = "";
+      for (let i = 0; i < g.n; i++) {
+        if (typeof g.parts[i] !== "string") { complete = false; break; }
+        cipher += g.parts[i];
+      }
+      if (!complete) continue;
+      const payload = await decodeState(cipher);
+      if (!payload) continue;
+      const changed = mergePayload(payload);
+      S.sync.lastPull = Date.now();
+      save();
+      if (changed) {
+        refreshHud();
+        if (envelopesOpen) openEnvelopes(false, true);
+      }
+      updateSyncLabel();
+      return changed;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function pushSoon() {
+  if (!syncOn()) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(function () { pushState(); }, 1200);
+}
+
+function startSync() {
+  if (pullTimer) { clearInterval(pullTimer); pullTimer = null; }
+  if (!syncOn() || !syncSupported()) return;
+  pullState();
+  pullTimer = setInterval(function () {
+    if (document.visibilityState === "visible" && !modalOpen) pullState();
+  }, 20000);
+}
+
+function timeAgo(ts) {
+  if (!ts) return "ещё не было";
+  const d = Math.round((Date.now() - ts) / 1000);
+  if (d < 45) return "только что";
+  if (d < 90) return "минуту назад";
+  if (d < 3600) return Math.round(d / 60) + " мин назад";
+  if (d < 86400) return Math.round(d / 3600) + " ч назад";
+  return Math.round(d / 86400) + " дн назад";
+}
+function syncStatusText() {
+  if (!syncOn()) return "выключена";
+  if (!S.sync.lastPull) return "ждём первую синхронизацию";
+  return "обновлено " + timeAgo(S.sync.lastPull);
+}
+function updateSyncLabel() {
+  const el = document.getElementById("syncState");
+  if (el) el.textContent = syncStatusText();
+}
+
+function createPair() {
+  if (!syncSupported()) { toast("Синхронизации нужен HTTPS"); return; }
+  S.sync = { pair: newPair(), key: newKey(), rev: 0, lastPull: 0, lastPush: 0 };
+  save();
+  startSync();
+  pushState();
+  openSettings();
+  toast("Пара создана. Отправь ссылку Алине");
+}
+
+function inviteLink() {
+  return location.origin + location.pathname + "#p=" + S.sync.pair + "&k=" + S.sync.key + "&o=" + (S.owner === "her" ? "her" : "me");
+}
+
+async function invitePair() {
+  const url = inviteLink();
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "Наше колесо", text: "Подключись к нашей паре — конверты будут общими", url: url });
+      return;
+    } catch (e) {}
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("Ссылка скопирована");
+  } catch (e) {
+    openModal(
+      '<div class="m-title">Ссылка-приглашение</div>' +
+      '<p class="note">Скопируй и отправь Алине любым способом.</p>' +
+      '<textarea readonly>' + esc(url) + "</textarea>" +
+      '<div style="height:12px"></div>' +
+      '<button class="btn gold" data-act="close">Готово</button>'
+    );
+  }
+}
+
+function syncNow() {
+  pullState().then(function () { return pushState(); }).then(function () { toast("Синхронизировано"); });
+}
+
+function disconnectSync() {
+  S.sync = { pair: null, key: null, rev: 0, lastPull: 0, lastPush: 0 };
+  save();
+  startSync();
+  openSettings();
+  toast("Синхронизация отключена");
+}
+
+function readPairHash() {
+  const m = (location.hash || "").match(/p=([a-z0-9]{4,32})&k=([A-Za-z0-9_-]{20,})(?:&o=(me|her))?/);
+  return m ? { pair: m[1], key: m[2], owner: m[3] || null } : null;
+}
+
+function clearPairHash() {
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+}
+
+function connectFromHash() {
+  const p = readPairHash();
+  if (!p) return;
+  if (S.sync && S.sync.pair === p.pair && S.sync.key === p.key) { clearPairHash(); return; }
+  openModal(
+    '<div class="m-emoji">🔗</div>' +
+    '<div class="m-kicker">Приглашение</div>' +
+    '<div class="m-title">Подключиться к общей паре?</div>' +
+    '<p class="note">Конверты станут общими: желания появятся на обоих телефонах. Свои текущие желания не пропадут.</p>' +
+    '<button class="btn gold" data-act="syncConnect">Подключиться</button>' +
+    '<button class="btn ghost" data-act="syncCancel">Не сейчас</button>'
+  );
+}
+
+function doConnect() {
+  const p = readPairHash();
+  if (!p) { toast("Ссылка не распознана"); return; }
+  S.sync.pair = p.pair;
+  S.sync.key = p.key;
+  if (p.owner) S.owner = p.owner === "her" ? "me" : "her";
+  S.sync.lastPull = 0;
+  S.sync.lastPush = 0;
+  save();
+  clearPairHash();
+  closeModal();
+  startSync();
+  setTimeout(function () { pushState(); }, 600);
+  toast("Подключено. Синхронизируем…");
+}
+
 /* ============ приватный контур ============ */
 function toggleAdult() {
   S.adultOn = !S.adultOn;
@@ -1097,6 +1458,7 @@ function openModal(html, cls) {
   modalOpen = true;
 }
 let modalOpen = false;
+let envelopesOpen = false;
 function closeModal() {
   if (!modalOpen) return;
   if (current && !current.rated) rate("meh");
@@ -1105,6 +1467,7 @@ function closeModal() {
   $("#back").classList.remove("show");
   document.body.style.overflow = "";
   modalOpen = false;
+  envelopesOpen = false;
   setTimeout(function () {
     if (!modalOpen) $("#modalBody").innerHTML = "";
   }, 240);
@@ -1122,8 +1485,15 @@ function toast(msg) {
 
 /* ============ events ============ */
 document.addEventListener("click", function (ev) {
-  const t = ev.target.closest("[data-act],[data-mode],[data-rate],[data-title]");
+  const t = ev.target.closest("[data-act],[data-mode],[data-rate],[data-title],[data-owner]");
   if (!t) return;
+
+  if (t.dataset.owner) {
+    S.owner = t.dataset.owner === "her" ? "her" : "me";
+    save();
+    openSettings();
+    return;
+  }
 
   if (t.dataset.mode) { setMode(t.dataset.mode); return; }
 
@@ -1165,6 +1535,15 @@ document.addEventListener("click", function (ev) {
     case "riskPenalty":
       closeModal();
       setTimeout(function () { handleMechanic({ k: "penalty" }); }, 260);
+      break;
+    case "syncCreate": createPair(); break;
+    case "syncInvite": invitePair(); break;
+    case "syncNow": syncNow(); break;
+    case "syncOff": disconnectSync(); break;
+    case "syncConnect": doConnect(); break;
+    case "syncCancel":
+      clearPairHash();
+      closeModal();
       break;
   }
 });
@@ -1217,7 +1596,13 @@ function init() {
     });
   }
   if (FIRST_RUN) setTimeout(openInfo, 700);
+  if (location.hash && location.hash.indexOf("p=") >= 0) setTimeout(connectFromHash, 800);
+  startSync();
 }
+
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible" && syncOn()) pullState();
+});
 init();
 </script>
 </body>

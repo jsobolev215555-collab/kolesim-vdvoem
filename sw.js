@@ -1,4 +1,4 @@
-const CACHE = "vinil-benzin-v6";
+const CACHE = "vinil-benzin-v8";
 const ASSETS = [
   "./",
   "./index.html",
@@ -34,6 +34,11 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
+
+  // Чужие домены (канал синхронизации) не трогаем вообще.
+  let origin;
+  try { origin = new URL(req.url).origin; } catch (err) { return; }
+  if (origin !== self.location.origin) return;
 
   // Страница всегда свежая из сети, кэш — только как офлайн-запас.
   if (req.mode === "navigate") {
