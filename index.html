@@ -47,6 +47,17 @@ button{font-family:inherit}
 .modes{display:flex;gap:8px;overflow-x:auto;padding:15px 2px 4px;margin:0 -2px;scrollbar-width:none}
 .modes::-webkit-scrollbar{display:none}
 .modes-seasons{padding-top:0;padding-bottom:2px}
+.cal{margin:10px 0 4px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cal-title{font-weight:700;font-size:15px;text-transform:capitalize}
+.cal-nav{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:18px;color:var(--ink)}
+.cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:11px;color:var(--ink3);text-align:center;margin-bottom:4px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-day{aspect-ratio:1;border:none;background:transparent;border-radius:50%;font-size:14px;color:var(--ink);font-family:inherit}
+.cal-day.on{background:var(--y1);font-weight:700}
+.cal-day:disabled{color:#CFC3B0;opacity:.55}
+.cal-empty{aspect-ratio:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
 .chip.season{font-size:12.5px;padding:7px 11px;opacity:.85}
 .chip.season.on{opacity:1}
 .chip{flex:0 0 auto;border:1px solid var(--line);background:rgba(255,255,255,.75);border-radius:999px;padding:9px 14px;font-size:13.5px;font-weight:600;color:var(--ink2);cursor:pointer;display:flex;gap:6px;align-items:center;transition:all .18s}
@@ -773,6 +784,7 @@ const DEFAULTS = {
   qBan: {},
   season: "auto",
   datesOn: false,
+  invite: null,
   tod: "auto",
   secretSeen: {},
   lastVariant: {},
@@ -1653,6 +1665,152 @@ function stageById(id) {
   return STAGES.filter(function (s) { return s.id === id; })[0];
 }
 
+/* ============ приглашение на свидание ============ */
+const MONTHS_RU = ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
+const INVITE_TIMES = ["17:00", "18:00", "19:00", "20:00", "21:00"];
+const INVITE_PLACES = ["кафе", "кино", "прогулка", "каток", "выставка", "сюрприз"];
+const INVITE_AFTER = ["чай", "ужин", "прогулка", "ничего"];
+
+let draft = null;
+let pick = null;
+let calMonth = null;
+let inviteMode = null;
+
+function isoOf(y, m, d) {
+  return y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+}
+
+function fmtISO(iso) {
+  if (!iso) return "";
+  const parts = iso.split("-");
+  const d = parseInt(parts[2], 10), m = parseInt(parts[1], 10) - 1;
+  return d + " " + MONTHS_RU[m].slice(0, -1) + "я";
+}
+
+function calHTML(allowed, picked) {
+  const base = calMonth ? new Date(calMonth) : (function () { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); })();
+  const y = base.getFullYear(), m = base.getMonth();
+  const first = new Date(y, m, 1);
+  const startDow = (first.getDay() + 6) % 7;
+  const daysIn = new Date(y, m + 1, 0).getDate();
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  let cells = "";
+  for (let i = 0; i < startDow; i++) cells += '<span class="cal-empty"></span>';
+  for (let d = 1; d <= daysIn; d++) {
+    const dt = new Date(y, m, d);
+    const iso = isoOf(y, m, d);
+    const isPast = dt < today;
+    const ok = allowed ? allowed.indexOf(iso) !== -1 : !isPast;
+    const on = picked === iso ? " on" : "";
+    cells += '<button class="cal-day' + on + '" data-act="calPick" data-d="' + iso + '"' + (ok ? "" : " disabled") + ">" + d + "</button>";
+  }
+  return '<div class="cal"><div class="cal-head">' +
+    '<button class="cal-nav" data-act="calPrev">‹</button>' +
+    '<div class="cal-title">' + MONTHS_RU[m] + " " + y + '</div>' +
+    '<button class="cal-nav" data-act="calNext">›</button></div>' +
+    '<div class="cal-week">' + ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].map(function (x) { return "<span>" + x + "</span>"; }).join("") + "</div>" +
+    '<div class="cal-grid">' + cells + "</div></div>";
+}
+
+function chipRow(act, options, selected, onlyOne) {
+  return options.map(function (o) {
+    const arr = selected || [];
+    const on = arr.indexOf(o) !== -1 ? " on" : "";
+    return '<button class="chip season' + on + '" data-act="' + act + '" data-v="' + esc(o) + '">' + esc(o) + "</button>";
+  }).join("");
+}
+
+function openInviteCreate() {
+  inviteMode = "create";
+  calMonth = calMonth || new Date();
+  if (!draft) draft = { days: [], times: ["19:00"], places: [], after: [], note: "" };
+  openModal(
+    '<div class="m-emoji">🌹</div>' +
+    '<div class="m-kicker">Приглашение на свидание</div>' +
+    '<div class="m-title">Твоё приглашение</div>' +
+    '<p class="note">Дату она выберет сама — из календаря. Ты увидишь, какой день она выбрала.</p>' +
+    '<h3>Во сколько</h3><div class="chips">' + chipRow("invTime", INVITE_TIMES, draft.times) + "</div>" +
+    '<h3>Куда</h3><div class="chips">' + chipRow("invPlace", INVITE_PLACES, draft.places) + "</div>" +
+    '<h3>Что после</h3><div class="chips">' + chipRow("invAfter", INVITE_AFTER, draft.after) + "</div>" +
+    '<h3>Пара слов</h3>' +
+    '<input id="invNote" maxlength="120" placeholder="Например: хочу увидеть тебя без спешки" value="' + esc(draft.note) + '">' +
+    '<div style="height:12px"></div>' +
+    '<button class="btn gold" data-act="invSend">Отправить приглашение</button>' +
+    '<button class="btn ghost" data-act="close">Отмена</button>'
+  );
+}
+
+function openInviteAnswer() {
+  inviteMode = "answer";
+  const inv = S.invite;
+  if (!inv) return;
+  if (!pick) pick = { day: "", time: "", place: "", after: "", trust: {} };
+  openModal(
+    '<div class="m-emoji">💌</div>' +
+    '<div class="m-kicker">' + esc(inv.by) + " приглашает</div>" +
+    '<div class="m-title">Ты свободна?</div>' +
+    (inv.note ? '<p class="note">«' + esc(inv.note) + '»</p>' : "") +
+    '<p class="note">Выбери день из тех, что подходят, и как тебе удобнее.</p>' +
+    calHTML(inv.days, pick.day) +
+    '<h3>Во сколько</h3><div class="chips">' + chipRow("invPickTime", inv.times, pick.time ? [pick.time] : []) + "</div>" +
+    '<h3>Куда</h3><div class="chips">' + chipRow("invPickPlace", inv.places, pick.place ? [pick.place] : []) + "</div>" +
+    '<h3>Что после</h3><div class="chips">' + chipRow("invPickAfter", inv.after, pick.after ? [pick.after] : []) + "</div>" +
+    '<div style="height:12px"></div>' +
+    '<button class="btn gold" data-act="invAnswer">Ответить</button>' +
+    '<button class="btn ghost" data-act="close">Позже</button>'
+  );
+}
+
+function openInviteResult() {
+  const inv = S.invite;
+  if (!inv || !inv.ans) return;
+  const a = inv.ans;
+  openModal(
+    '<div class="m-emoji">✅</div>' +
+    '<div class="m-kicker">' + esc(inv.by) + ' зовёт</div>' +
+    '<div class="m-title">' + esc(a.day ? fmtISO(a.day) : "день за тобой") + "</div>" +
+    '<p class="note">' + esc(a.time || "время за тобой") + " · " + esc(a.place || "место за тобой") + " · " + esc(a.after || "после — на твоё усмотрение") + "</p>" +
+    '<button class="btn ghost" data-act="close">Закрыть</button>'
+  );
+}
+
+function createInvite() {
+  if (!draft) { toast("Заполни форму"); return; }
+  if (!draft.times.length) { toast("Выбери время"); return; }
+  if (!draft.places.length) { toast("Выбери, куда"); return; }
+  const noteEl = $("#invNote");
+  S.invite = {
+    id: "i" + Date.now(),
+    by: S.names.me,
+    at: Date.now(),
+    days: null,
+    times: draft.times.slice(),
+    places: draft.places.slice(),
+    after: draft.after.length ? draft.after.slice() : ["после — на твоё усмотрение"],
+    note: noteEl ? noteEl.value.trim().slice(0, 120) : "",
+    ans: null
+  };
+  draft = null; pick = null;
+  save(); pushSoon(); renderModes(); closeModal();
+  toast("Приглашение готово");
+  const msg = "Приглашаю тебя на свидание 💛 Открой «Колесим вдвоём» — там приглашение.";
+  if (navigator.share) {
+    navigator.share({ text: msg, url: location.origin + location.pathname }).catch(function () {});
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(msg + " " + location.origin + location.pathname).catch(function () {});
+  }
+}
+
+function answerInvite() {
+  if (!S.invite) return;
+  if (!pick || !pick.day) { toast("Выбери день"); return; }
+  if (!pick.time) { toast("Выбери время"); return; }
+  if (!pick.place) { toast("Выбери, куда"); return; }
+  S.invite.ans = { day: pick.day, time: pick.time, place: pick.place, after: pick.after, at: Date.now() };
+  save(); pushSoon(); renderModes(); closeModal();
+  toast("Ответ отправлен");
+}
+
 function inviteDates() {
   S.datesOn = true;
   save();
@@ -2085,6 +2243,7 @@ function syncPayload() {
     r: Date.now(),
     ti: S.title || "",
     dO: S.datesOn ? 1 : 0,
+    iv: S.invite || null,
     nm: { me: S.names.me, her: S.names.her, nick: S.names.her },
     tk: S.talk || {},
     dc: S.decisions || {},
@@ -2098,6 +2257,12 @@ function syncPayload() {
 function mergePayload(p) {
   if (!p || !Array.isArray(p.w)) return false;
   let changed = false;
+  if (p.iv && typeof p.iv === "object") {
+    const cur = S.invite;
+    const isNew = !cur || (p.iv.id && p.iv.id !== cur.id && (p.iv.at || 0) >= (cur.at || 0));
+    const isAnswer = cur && p.iv.id === cur.id && p.iv.ans && !cur.ans;
+    if (isNew || isAnswer) { S.invite = p.iv; changed = true; }
+  }
   if (p.dO !== undefined && !!p.dO !== !!S.datesOn) {
     S.datesOn = !!p.dO;
     changed = true;
@@ -2414,12 +2579,19 @@ function renderModes() {
   if (dbtn) dbtn.classList.toggle("on", S.mode === "dates");
   const dbar = $("#dateBar");
   if (dbar) {
-    const showBar = S.mode === "dates" && S.owner === "me";
+    const showBar = S.mode === "dates" && (S.owner === "me" || (S.invite && !S.invite.ans));
     dbar.hidden = !showBar;
     if (showBar) {
-      dbar.innerHTML = S.datesOn
-        ? '<button class="chip season on" data-act="datesHide">📨 Приглашение отправлено · скрыть</button>'
-        : '<button class="chip season" data-act="datesInvite">📨 Отправить приглашение</button>';
+      let html = "";
+      if (S.owner === "me") {
+        html += S.datesOn
+          ? '<button class="chip season on" data-act="datesHide">📨 Вкладка открыта · скрыть</button>'
+          : '<button class="chip season" data-act="datesInvite">📨 Отправить приглашение</button>';
+        html += '<button class="chip season" data-act="inviteNew">🌹 Пригласить на свидание</button>';
+      }
+      if (S.invite && !S.invite.ans) html += '<button class="chip season on" data-act="inviteOpen">💌 Приглашение</button>';
+      if (S.invite && S.invite.ans && S.owner === "me") html += '<button class="chip season" data-act="inviteResult">✅ Ответ</button>';
+      dbar.innerHTML = html;
     }
   }
   const sbox = $("#seasons");
@@ -2546,6 +2718,48 @@ document.addEventListener("click", function (ev) {
     case "qBan": banQuestion(t.dataset.id, t.dataset.cat); break;
     case "qShare": shareQuestion(t.dataset.q); break;
     case "datesInvite": inviteDates(); break;
+    case "inviteNew": openInviteCreate(); break;
+    case "inviteOpen": openInviteAnswer(); break;
+    case "inviteResult": openInviteResult(); break;
+    case "calPrev": calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); calMonth.setDate(1);
+      if (calMonth < new Date(new Date().getFullYear(), new Date().getMonth(), 1)) calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+      inviteMode === "create" ? openInviteCreate() : openInviteAnswer(); break;
+    case "calNext": calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1);
+      inviteMode === "create" ? openInviteCreate() : openInviteAnswer(); break;
+    case "calPick": {
+      const d = t.dataset.d;
+      if (inviteMode === "create") {
+        const i = draft.days.indexOf(d);
+        if (i === -1) { if (draft.days.length < 8) draft.days.push(d); } else draft.days.splice(i, 1);
+        draft.days.sort();
+        openInviteCreate();
+      } else {
+        pick.day = d;
+        openInviteAnswer();
+      }
+      break;
+    }
+    case "invTime": {
+      const v = t.dataset.v, i = draft.times.indexOf(v);
+      if (i === -1) draft.times.push(v); else draft.times.splice(i, 1);
+      draft.times.sort();
+      openInviteCreate(); break;
+    }
+    case "invPlace": {
+      const v = t.dataset.v, i = draft.places.indexOf(v);
+      if (i === -1) draft.places.push(v); else draft.places.splice(i, 1);
+      openInviteCreate(); break;
+    }
+    case "invAfter": {
+      const v = t.dataset.v, i = draft.after.indexOf(v);
+      if (i === -1) draft.after.push(v); else draft.after.splice(i, 1);
+      openInviteCreate(); break;
+    }
+    case "invPickTime": pick.time = t.dataset.v; openInviteAnswer(); break;
+    case "invPickPlace": pick.place = t.dataset.v; openInviteAnswer(); break;
+    case "invPickAfter": pick.after = t.dataset.v; openInviteAnswer(); break;
+    case "invSend": createInvite(); break;
+    case "invAnswer": answerInvite(); break;
     case "datesHide": hideDates(); break;
     case "stageOpen": openStageDetail(parseInt(t.dataset.i, 10)); break;
     case "stageQs": setMode("talk"); closeModal(); break;
