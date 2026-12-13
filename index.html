@@ -207,7 +207,7 @@ const SEC = [
   { id: "m3", e: "🥐", t: "Завтрак без телефонов. Только разговор", o: "us", m: ["morning"], size: "s", home: true },
   { id: "m4", e: "🎧", t: "Плейлист на день: по одной песне по очереди", o: "us", m: ["morning"], size: "s" },
   { id: "m5", e: "🍰", t: "Десерт-загадка: один выбирает, второй угадывает вкус", o: "her", m: ["morning"], size: "s" },
-  { id: "m6", e: "🎹", t: "Женя играет, Алина заказывает песню", o: "him", m: ["morning"], size: "s" },
+  { id: "m6", e: "🎵", t: "Женя играет песню, Алина заказывает какую", o: "him", m: ["morning"], size: "s" },
   { id: "m7", e: "📷", t: "12 кадров до завтрака. Фото-прогулка", o: "us", m: ["morning"], size: "s", home: true },
   { id: "m8", e: "🎙️", t: "Голосовое друг другу: чего я тебе желаю сегодня", o: "us", m: ["morning"], size: "s" },
 
@@ -217,7 +217,7 @@ const SEC = [
   { id: "e3",  e: "💿", t: "Пластинка целиком: Алина ставит, Женя слушает", wl: "Пластинка целиком", o: "her", m: ["evening"], size: "m" },
   { id: "e4",  e: "📖", t: "Читаем вслух по странице друг другу", o: "us", m: ["evening"], size: "s" },
   { id: "e5",  e: "🍝", t: "Ужин по фото: нашли картинку — приготовили", o: "us", m: ["evening"], size: "m" },
-  { id: "e6",  e: "🎸", t: "Женя играет новое, Алина — первый слушатель", o: "him", m: ["evening"], size: "m" },
+  { id: "e6",  e: "🎵", t: "Женя играет новое, Алина — первый слушатель", o: "him", m: ["evening"], size: "m" },
   { id: "e7",  e: "🕯️", t: "Свечи, гипс и эпоксидка. Вечер рукоделия", o: "her", m: ["evening"], size: "m" },
   { id: "e8",  e: "💬", t: "10 вопросов, на которые вы ещё не отвечали", o: "us", m: ["evening"], size: "m" },
   { id: "e9",  e: "💆", t: "Массаж 15 минут тому, кто крутил меньше", o: "us", m: ["evening"], size: "s" },
@@ -241,7 +241,7 @@ const SEC = [
   { id: "h4",  e: "🚤", t: "Первый раз за рулём лодки", o: "him", m: ["dacha"], size: "m" },
   { id: "h5",  e: "🐓", t: "Деревенский день: рынок, печь, тишина", wl: "Деревенский день", o: "her", m: ["dacha"], size: "b" },
   { id: "h6",  e: "🌱", t: "Посадить что-то вместе. Пусть растёт", o: "us", m: ["dacha"], size: "m" },
-  { id: "h7",  e: "🔥", t: "Костёр, гитара, песни до звёзд", o: "him", m: ["dacha"], size: "m" },
+  { id: "h7",  e: "🔥", t: "Костёр, песни до звёзд", o: "him", m: ["dacha"], size: "m" },
   { id: "h8",  e: "🏍️", t: "Знакомство с эндуро: грунтовка, шлем, инструктаж", wl: "Знакомство с эндуро", o: "him", m: ["dacha"], size: "b" },
   { id: "h9",  e: "🚲", t: "Велосипед или коньки — по сезону", o: "us", m: ["dacha"], size: "s" },
   { id: "h10", e: "🌫️", t: "Утренний туман: фото до завтрака", o: "us", m: ["dacha"], size: "s" },
@@ -286,7 +286,10 @@ const SEC = [
   { id: "x1", e: "🃏", t: "Джокер: придумай свой сектор", wl: "Джокер", o: "us", m: ALL_M, size: "s", k: "joker",    w0: 0.45 },
   { id: "x4", e: "🎲", t: "«Не согласен»: перекрут с удвоением", wl: "Не согласен", o: "us", m: ALL_M, size: "s", k: "risk",   w0: 0.45 },
   { id: "x5", e: "✉️", t: "Конверт: желание вслепую", wl: "Конверт", o: "us", m: ALL_M, size: "s", k: "envelope",  w0: 0.55 },
-  { id: "x7", e: "🎴", t: "Вопрос друг другу", wl: "Вопрос", o: "us", m: ALL_M, size: "s", k: "q", cat: "random", w0: 0.6 }
+  { id: "x7", e: "🎴", t: "Вопрос друг другу", wl: "Вопрос", o: "us", m: ALL_M, size: "s", k: "q", cat: "random", w0: 0.6 },
+  { id: "s1", e: "🎁", t: "Сюрприз", wl: "Сюрприз", o: "him", m: ALL_M, size: "m", k: "secret", sec: "him", w0: 0.55 },
+  { id: "s2", e: "💌", t: "Сюрприз", wl: "Сюрприз", o: "her", m: ALL_M, size: "m", k: "secret", sec: "her", w0: 0.55 },
+  { id: "s3", e: "✨", t: "Сюрприз", wl: "Сюрприз", o: "us", m: ALL_M, size: "m", k: "secret", sec: "us", w0: 0.45 }
 ];
 
 const ADULT = [
@@ -452,6 +455,28 @@ function qNextGoal() {
   return null;
 }
 
+/* Секретные задания: никто не знает текст, пока оно не выпадет */
+const SECRETS = {
+  him: [
+    "Неделя маленьких подарков: цветок, шоколадка или записка — каждый день, без повода",
+    "Оставь записку о том, что любишь в ней, там, где она найдёт её случайно",
+    "Спланируй свидание целиком сам и не говори, куда, до последнего",
+    "Неделю пиши ей одно тёплое сообщение утром, до всех дел",
+    "Сделай своими руками что-то маленькое и подари без объяснений"
+  ],
+  her: [
+    "Неделя тёплых сообщений: одно в день, без повода",
+    "Приготовь то, что он любит, и не говори заранее",
+    "Оставь записку там, где он найдёт её неожиданно",
+    "Придумай маленький сюрприз, который можно сделать за вечер"
+  ],
+  us: [
+    "Тайно спланируйте свидание: каждый придумывает свою часть, не обсуждая вслух",
+    "Неделя благодарности: каждый вечер — одно спасибо друг другу, без повторов",
+    "Спрячьте записку в месте, куда вернётесь вместе"
+  ]
+};
+
 const LEGEND = { id: "legend", e: "⭐", t: "Легендарный сектор: любое желание в течение месяца", o: "us", m: ALL_M, size: "b", k: "legend" };
 
 const PENALTIES = [
@@ -487,6 +512,7 @@ const DEFAULTS = {
   homeOn: false,
   qSeen: [],
   qDone: [],
+  secretSeen: {},
   custom: [],
   envelopes: { me: [], her: [] },
   opened: [],
@@ -494,6 +520,7 @@ const DEFAULTS = {
   sync: { pair: null, key: null, rev: 0, lastPull: 0, lastPush: 0 },
   history: [],
   adultOn: false,
+  secretsOn: false,
   seenIntro: false,
   spins: 0
 };
@@ -611,6 +638,7 @@ function poolFor(mode) {
   return allSectors().filter(s => {
     if (s.k === "legend") return false;
     if (s.home && !S.homeOn) return false;
+    if (s.k === "secret" && !S.secretsOn) return false;
     if (s.tier && !qTierOpen(s.tier)) return false;
     if (s.k === "q" && s.m && s.m.indexOf("talk") !== -1 && !qTierOpen(Q_TIER[s.cat] || 1)) return false;
     if (mode === "adult") return !!s.adult && alv >= (s.lv || 1);
@@ -998,6 +1026,7 @@ function handleMechanic(s) {
   }
   if (s.k === "envelope") return openEnvelopes(true);
   if (s.k === "q") return showQuestion(s.cat);
+  if (s.k === "secret") return openSecret(s.sec);
   if (s.k === "legend") return openLegend();
 }
 
@@ -1039,6 +1068,41 @@ function showQuestion(cat) {
     '<button class="btn ghost" data-act="qNext" data-cat="' + esc(cat) + '">Другой вопрос</button>' +
     '<button class="btn ghost" data-act="close">Позже</button>' +
     '<div class="hint">' + esc(prog) + '</div>'
+  );
+}
+
+function pickSecret(sec) {
+  const pool = SECRETS[sec] || [];
+  if (!pool.length) return { t: "Сюрприз", i: -1 };
+  if (!S.secretSeen || typeof S.secretSeen !== "object") S.secretSeen = {};
+  let seen = Array.isArray(S.secretSeen[sec]) ? S.secretSeen[sec].slice() : [];
+  let left = [];
+  for (let i = 0; i < pool.length; i++) if (seen.indexOf(i) === -1) left.push(i);
+  if (!left.length) { seen = []; for (let i = 0; i < pool.length; i++) left.push(i); }
+  const idx = left[rnd(left.length)];
+  seen.push(idx);
+  if (seen.length >= pool.length) seen = [];
+  S.secretSeen[sec] = seen;
+  save();
+  return { t: pool[idx], i: idx };
+}
+
+function openSecret(sec) {
+  const pick = pickSecret(sec);
+  const icon = sec === "her" ? "💌" : sec === "him" ? "🎁" : "✨";
+  const who = sec === "him" ? "Для " + S.names.her : sec === "her" ? "Для " + S.names.me : "Для вас двоих";
+  S.history.unshift({
+    id: "secret-" + Date.now(), t: pick.t, e: icon, at: Date.now(),
+    rating: "ok", xp: 0, mode: S.mode, secret: true
+  });
+  if (S.history.length > 120) S.history.length = 120;
+  save();
+  openModal(
+    '<div class="m-emoji">' + icon + "</div>" +
+    '<div class="m-kicker">Секретное задание · ' + esc(who) + "</div>" +
+    '<div class="m-title">' + esc(pick.t) + "</div>" +
+    '<p class="note">Никто не знал, что выпадет — даже тот, кто крутил. Так и задумано.</p>' +
+    '<button class="btn gold" data-act="close">Берусь</button>'
   );
 }
 
@@ -1221,7 +1285,7 @@ function openJournal() {
     return;
   }
   const rows = S.history.slice(0, 40).map(function (h) {
-    const icon = h.rating === "fire" ? "🔥" : h.rating === "no" ? "🚫" : "😐";
+    const icon = h.secret ? "🎁" : (h.rating === "fire" ? "🔥" : h.rating === "no" ? "🚫" : "😐");
     const d = new Date(h.at);
     const date = d.toLocaleDateString("ru-RU", { day: "2-digit", month: "short" });
     return '<div class="row"><div style="font-size:18px">' + esc(h.e || "•") + "</div>" +
@@ -1315,6 +1379,10 @@ function openSettings() {
     '<h3>Домашние задания</h3>' +
     '<div class="row"><div class="grow"><div class="t1">Совместный быт · ' + (S.homeOn ? "включён" : "на паузе") + '</div><div class="t2">Кофе в постель, завтрак и вечер без телефонов, ванна. Вернуть в колесо — одним касанием</div></div>' +
     '<button class="switch' + (S.homeOn ? " on" : "") + '" id="setHome" aria-label="Домашние задания"></button></div>' +
+
+    '<h3>Сюрпризы</h3>' +
+    '<div class="row"><div class="grow"><div class="t1">Секретные задания · ' + (S.secretsOn ? "включены" : "выключены") + '</div><div class="t2">Три «Сюрприза» на колесе: что выпадет — не знает никто. Выключены, пока вы не скажете, что приложение готово</div></div>' +
+    '<button class="switch' + (S.secretsOn ? " on" : "") + '" id="setSecrets" aria-label="Секретные задания"></button></div>' +
 
     '<h3>Синхронизация</h3>' +
     (syncOn()
@@ -1885,6 +1953,15 @@ document.addEventListener("click", function (ev) {
     ev.target.classList.toggle("on", S.sound);
   }
   if (ev.target && ev.target.id === "setAdult") toggleAdult();
+  if (ev.target && ev.target.id === "setSecrets") {
+    S.secretsOn = !S.secretsOn;
+    save();
+    layout();
+    render();
+    ev.target.classList.toggle("on", S.secretsOn);
+    const t1 = ev.target.parentNode.querySelector(".t1");
+    if (t1) t1.textContent = "Секретные задания · " + (S.secretsOn ? "включены" : "выключены");
+  }
   if (ev.target && ev.target.id === "setHome") {
     S.homeOn = !S.homeOn;
     save();
