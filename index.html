@@ -1850,7 +1850,7 @@ function openPhotoDay() {
     '<div class="m-title">Кадр дня</div>' +
     '<p class="note">Тема сегодня — <b>' + esc(photoTheme()) + "</b>.</p>" +
     '<p class="note">Один кадр с телефона, без постановки. Покажите друг другу — и этого достаточно.</p>' +
-    '<p class="note" style="opacity:.7">Тема меняется каждый день' + (((S.shots && S.shots.n) || 0) ? " · снято " + S.shots.n : "") + ".</p>" +
+    (((S.shots && S.shots.n) || 0) ? '<p class="note" style="opacity:.7">Снято кадров: ' + S.shots.n + ".</p>" : "") +
     (shotToday()
       ? '<div class="hint">Сегодняшний кадр уже снят.</div>'
       : '<button class="btn gold" data-act="shotDone">Сняли</button>') +
