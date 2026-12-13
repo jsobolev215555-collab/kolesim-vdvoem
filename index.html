@@ -797,6 +797,7 @@ const DEFAULTS = {
   qBan: {},
   season: "auto",
   shots: { n: 0, last: "" },
+  photoPop: null,
   datesOn: false,
   invite: null,
   tod: "auto",
@@ -1803,6 +1804,32 @@ async function shareShot() {
     } catch (e) { toast("Не получилось отправить"); }
   };
   pick.click();
+}
+
+function photoPopTime() {
+  let seed = dayNumber() * 97 + (S.owner === "her" ? 31 : 17);
+  const nm = S.names[humanName()] || "";
+  for (let i = 0; i < nm.length; i++) seed += nm.charCodeAt(i) * (i + 3);
+  seed = (seed * 9301 + 49297) % 233280;
+  const r = seed / 233280;
+  return Math.round(9 * 60 + r * 12 * 60);
+}
+
+function checkPhotoPop() {
+  const today = String(dayNumber());
+  if (!S.photoPop || S.photoPop.day !== today) {
+    S.photoPop = { day: today, at: photoPopTime(), seen: false };
+    save();
+  }
+  if (S.photoPop.seen) return false;
+  const now = new Date();
+  if (now.getHours() * 60 + now.getMinutes() < S.photoPop.at) return false;
+  if (modalOpen || spinning) return false;
+  S.photoPop.seen = true;
+  save();
+  if (navigator.vibrate) { try { navigator.vibrate([60, 40, 60]); } catch (e) {} }
+  openPhotoDay();
+  return true;
 }
 
 function markShot() {
@@ -3019,10 +3046,13 @@ document.addEventListener("visibilitychange", function () {
     render();
   }
   if (syncOn()) pullState();
+  checkPhotoPop();
 });
 renderPhotoDay();
 $("#photoDay").addEventListener("click", openPhotoDay);
 init();
+setInterval(checkPhotoPop, 45000);
+setTimeout(checkPhotoPop, 4000);
 </script>
 </body>
 </html>
