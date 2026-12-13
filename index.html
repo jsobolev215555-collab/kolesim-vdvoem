@@ -1795,20 +1795,15 @@ function openSettings() {
     "</div>" +
 
     '<h3>Звук</h3>' +
-    '<div class="row"><div class="grow"><div class="t1">Щелчки колеса</div><div class="t2">Тихий звук на каждом секторе</div></div>' +
+    '<div class="row"><div class="grow"><div class="t1">Щелчки колеса · ' + (S.sound ? "включены" : "выключены") + '</div></div>' +
     '<button class="switch' + (S.sound ? " on" : "") + '" id="setSound" aria-label="Звук"></button></div>' +
 
     '<h3>Приватный контур</h3>' +
-    '<div class="row"><div class="grow"><div class="t1">Только для нас · ' + esc(adultState) + '</div><div class="t2">Когда включён — кнопка в строке режимов. Уровни: флирт → ближе → ещё ближе</div></div>' +
+    '<div class="row"><div class="grow"><div class="t1">Только для нас · ' + esc(adultState) + '</div></div>' +
     '<button class="switch' + (S.adultOn ? " on" : "") + '" id="setAdult" aria-label="Приватный контур"></button></div>' +
-    '<div class="hint">Открыт уровень ' + adultLevel() + " из 3. Растёт вместе со стадиями пути: после «Доверия» — второй, после «Честности» — третий.</div>" +
-
-    '<h3>Домашние задания</h3>' +
-    '<div class="row"><div class="grow"><div class="t1">Совместный быт · ' + (S.homeOn ? "включён" : "на паузе") + '</div><div class="t2">Кофе в постель, завтрак и вечер без телефонов, ванна. Вернуть в колесо — одним касанием</div></div>' +
-    '<button class="switch' + (S.homeOn ? " on" : "") + '" id="setHome" aria-label="Домашние задания"></button></div>' +
 
     '<h3>Сюрпризы</h3>' +
-    '<div class="row"><div class="grow"><div class="t1">Секретные задания · ' + (S.secretsOn ? "включены" : "выключены") + '</div><div class="t2">Три «Сюрприза» на колесе: что выпадет — не знает никто. Выключены, пока вы не скажете, что приложение готово</div></div>' +
+    '<div class="row"><div class="grow"><div class="t1">Секретные задания · ' + (S.secretsOn ? "включены" : "выключены") + '</div></div>' +
     '<button class="switch' + (S.secretsOn ? " on" : "") + '" id="setSecrets" aria-label="Секретные задания"></button></div>' +
 
     '<h3>Синхронизация</h3>' +
@@ -2484,16 +2479,6 @@ document.addEventListener("click", function (ev) {
     ev.target.classList.toggle("on", S.secretsOn);
     const t1 = ev.target.parentNode.querySelector(".t1");
     if (t1) t1.textContent = "Секретные задания · " + (S.secretsOn ? "включены" : "выключены");
-  }
-  if (ev.target && ev.target.id === "setHome") {
-    S.homeOn = !S.homeOn;
-    save();
-    refreshHud();
-    layout();
-    render();
-    ev.target.classList.toggle("on", S.homeOn);
-    const t1 = ev.target.parentNode.querySelector(".t1");
-    if (t1) t1.textContent = "Совместный быт · " + (S.homeOn ? "включён" : "на паузе");
   }
 });
 document.addEventListener("keydown", function (ev) {
