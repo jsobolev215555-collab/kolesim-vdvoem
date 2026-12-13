@@ -207,18 +207,21 @@ const SEASONS = [
   { id: "winter", label: "Зима",  icon: "❄️" }
 ];
 
-let seasonalCache = { key: null, ids: [] };
+const seasonalCache = {};
 
 function dayNumber() {
   const d = new Date();
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 }
 
-function dailySeasonal() {
+function dailySeasonal(mode) {
+  mode = mode || S.mode;
   const season = currentSeason();
-  const key = dayNumber() + ":" + season;
-  if (seasonalCache.key === key) return seasonalCache.ids;
-  const extras = SEC.filter(function (x) { return x.sa && x.sa.indexOf(season) !== -1 && !x.core; });
+  const key = dayNumber() + ":" + season + ":" + mode;
+  if (seasonalCache[key]) return seasonalCache[key];
+  const extras = SEC.filter(function (x) {
+    return x.sa && x.sa.indexOf(season) !== -1 && !x.core && x.m && x.m.indexOf(mode) !== -1;
+  });
   let seed = 1;
   for (let i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) % 2147483647;
   const arr = extras.slice();
@@ -228,7 +231,7 @@ function dailySeasonal() {
     const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
   }
   const ids = arr.slice(0, 3).map(function (x) { return x.id; });
-  seasonalCache = { key: key, ids: ids };
+  seasonalCache[key] = ids;
   return ids;
 }
 
@@ -288,15 +291,15 @@ const SEC = [
 
   /* ——— ДАЧА ——— */
   { id: "h1",  e: "🏡", t: "Покажи мне своё детство: дача, двор, истории", wl: "Покажи мне детство", o: "him", m: ["dacha"], size: "b" },
-  { id: "h2",  e: "⛺", t: "Первая ночь в палатке", o: "him", m: ["dacha"], size: "b" },
-  { id: "h3",  e: "🎣", t: "Рыбалка на рассвете. Улов — на ужин", o: "him", m: ["dacha"], size: "m" },
-  { id: "h4",  e: "🚤", t: "Первый раз за рулём лодки", o: "him", m: ["dacha"], size: "m" },
+  { id: "h2", core: true, sa: ["summer"],  e: "⛺", t: "Первая ночь в палатке", o: "him", m: ["dacha"], size: "b" },
+  { id: "h3", sa: ["summer", "winter"],  e: "🎣", t: "Рыбалка на рассвете. Улов — на ужин", o: "him", m: ["dacha"], size: "m" },
+  { id: "h4", sa: ["summer"],  e: "🚤", t: "Первый раз за рулём лодки", o: "him", m: ["dacha"], size: "m" },
   { id: "h5",  e: "🐓", t: "Деревенский день: рынок, печь, тишина", wl: "Деревенский день", o: "her", m: ["dacha"], size: "b" },
-  { id: "h6",  e: "🌱", t: "Посадить что-то вместе. Пусть растёт", o: "us", m: ["dacha"], size: "m" },
-  { id: "h7",  e: "🔥", t: "Костёр, песни до звёзд", o: "him", m: ["dacha"], size: "m" },
-  { id: "h8",  e: "🏍️", t: "Знакомство с эндуро: грунтовка, шлем, инструктаж", wl: "Знакомство с эндуро", o: "him", m: ["dacha"], size: "b" },
+  { id: "h6", core: true, sa: ["spring"],  e: "🌱", t: "Посадить что-то вместе. Пусть растёт", o: "us", m: ["dacha"], size: "m" },
+  { id: "h7", sa: ["summer", "autumn"],  e: "🔥", t: "Костёр, песни до звёзд", o: "him", m: ["dacha"], size: "m" },
+  { id: "h8", sa: ["summer", "autumn"],  e: "🏍️", t: "Знакомство с эндуро: грунтовка, шлем, инструктаж", wl: "Знакомство с эндуро", o: "him", m: ["dacha"], size: "b" },
   { id: "h9",  e: "🚲", t: "Велосипед или коньки — по сезону", o: "us", m: ["dacha"], size: "s" },
-  { id: "h10", e: "🌫️", t: "Утренний туман: фото до завтрака", o: "us", m: ["dacha"], size: "s" },
+  { id: "h10", sa: ["spring", "autumn"], e: "🌫️", t: "Утренний туман: фото до завтрака", o: "us", m: ["dacha"], size: "s" },
 
   /* ——— ВСЁ СРАЗУ ——— */
   { id: "a1", e: "🏂", t: "Сноуборд или вейкборд: первый раз вместе", o: "us", m: ["any"], size: "b" },
@@ -388,8 +391,8 @@ const SEC = [
   { id: "r10", e: "📚", t: "Зайти в книжный и выбрать друг другу по книге", wl: "Книги друг другу", o: "us", m: ["day"], size: "m" },
   { id: "r11", e: "🎧", t: "По одному наушнику — один плейлист на двоих в дороге", wl: "Один плейлист на двоих", o: "us", m: ["day"], size: "s" },
 
-  { id: "r12", e: "🌿", t: "Собрать травы или ягоды и сделать что-то простое", wl: "Травы и ягоды", o: "us", m: ["dacha"], size: "m" },
-  { id: "r13", e: "🍳", t: "Приготовить на огне настоящее блюдо, а не сосиски", wl: "Блюдо на огне", o: "us", m: ["dacha"], size: "m" },
+  { id: "r12", sa: ["summer"], e: "🌿", t: "Собрать травы или ягоды и сделать что-то простое", wl: "Травы и ягоды", o: "us", m: ["dacha"], size: "m" },
+  { id: "r13", sa: ["summer", "autumn"], e: "🍳", t: "Приготовить на огне настоящее блюдо, а не сосиски", wl: "Блюдо на огне", o: "us", m: ["dacha"], size: "m" },
   { id: "r14", e: "☁️", t: "Час ничего не делать: лежать и смотреть на небо", wl: "Час на небо", o: "us", m: ["dacha"], size: "s" },
   { id: "r15", e: "👋", t: "Позвать гостей — друзей или родных — на день", wl: "Гости на день", o: "us", m: ["dacha"], size: "m" },
 
@@ -425,7 +428,21 @@ const SEC = [
   { id: "z29", e: "🌇", t: "Закат на крыше или высоком месте", wl: "Закат на высоте", o: "us", m: ["day"], size: "m", sa: ["summer"] },
   { id: "z30", e: "🎭", t: "Театр или кино в дождливый вечер", wl: "Дождливый вечер в театре", o: "us", m: ["day"], size: "s", sa: ["autumn"] },
   { id: "z31", e: "🍄", t: "Лесная прогулка — за грибами или просто за воздухом", wl: "Лесная прогулка", o: "us", m: ["day"], size: "m", sa: ["autumn"] },
-  { id: "z32", e: "📖", t: "Кафе с книгой, пока идёт дождь", wl: "Книга в кафе", o: "us", m: ["day"], size: "s", sa: ["autumn"] }
+  { id: "z32", e: "📖", t: "Кафе с книгой, пока идёт дождь", wl: "Книга в кафе", o: "us", m: ["day"], size: "s", sa: ["autumn"] },
+
+  /* ——— СЕЗОННОЕ (За городом) ——— */
+  { id: "d1", e: "🧖", t: "Баня: попариться и выпить чаю", wl: "Баня", o: "us", m: ["dacha"], size: "m" },
+  { id: "d2", e: "⛷️", t: "Лыжи по целине до леса", wl: "Лыжи по целине", o: "us", m: ["dacha"], size: "m", core: true, sa: ["winter"] },
+  { id: "d3", e: "🍲", t: "Печка и какао после улицы", wl: "Печка и какао", o: "us", m: ["dacha"], size: "s", core: true, sa: ["winter"] },
+  { id: "d4", e: "⛄", t: "Слепить снеговика и снять его", wl: "Снеговик", o: "us", m: ["dacha"], size: "s", sa: ["winter"] },
+  { id: "d5", e: "📸", t: "Морозные узоры на окне крупным планом", wl: "Морозные узоры", o: "us", m: ["dacha"], size: "s", sa: ["winter"] },
+  { id: "d6", e: "🌱", t: "Рассада на подоконнике", wl: "Рассада", o: "us", m: ["dacha"], size: "s", core: true, sa: ["spring"] },
+  { id: "d7", e: "🍄", t: "Первые грибы — или просто лес", wl: "Первые грибы", o: "us", m: ["dacha"], size: "m", sa: ["spring"] },
+  { id: "d8", e: "🌊", t: "Смотреть, как приходит разлив", wl: "Разлив", o: "us", m: ["dacha"], size: "s", sa: ["spring"] },
+  { id: "d9", e: "🏊", t: "Искупаться в реке или озере", wl: "Искупаться", o: "us", m: ["dacha"], size: "m", core: true, sa: ["summer"] },
+  { id: "d10", e: "🍎", t: "Собрать урожай вместе", wl: "Урожай", o: "us", m: ["dacha"], size: "m", core: true, sa: ["autumn"] },
+  { id: "d11", e: "🥫", t: "Заготовки вдвоём — банки, специи, разговоры", wl: "Заготовки", o: "us", m: ["dacha"], size: "m", core: true, sa: ["autumn"] },
+  { id: "d12", e: "🍂", t: "Последний костёр сезона", wl: "Последний костёр", o: "us", m: ["dacha"], size: "m", sa: ["autumn"] }
 ];
 
 const ADULT = [
@@ -869,7 +886,7 @@ function poolFor(mode) {
     if (mode === "daily" && s.tod && s.tod !== currentTod()) return false;
     if (s.sa) {
       if (s.sa.indexOf(currentSeason()) === -1) return false;
-      if (!s.core && dailySeasonal().indexOf(s.id) === -1) return false;
+      if (!s.core && dailySeasonal(mode).indexOf(s.id) === -1) return false;
     }
     if (s.k === "secret" && !S.secretsOn) return false;
     if (s.tier === 3 && !stageComplete(STAGES[3])) return false;
