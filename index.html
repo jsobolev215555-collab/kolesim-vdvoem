@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFD84D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Наше колесо">
+<meta name="robots" content="noindex, nofollow">
+<title>Винил и бензин</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --cream:#FFF6E0; --paper:#FFFCF3;
+  --ink:#2B2118; --ink2:#6E5C46; --ink3:#9A866C;
+  --y1:#FFD84D; --y2:#FFC22E; --y3:#FFE9A6; --y4:#FFF3CC;
+  --amber:#EC9F00; --line:rgba(43,33,24,.10);
+  --r:22px;
+  --shadow:0 10px 30px rgba(120,90,20,.10), 0 2px 6px rgba(120,90,20,.06);
+}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(120% 55% at 50% 0%, #FFE9A6 0%, rgba(255,233,166,0) 60%),
+    radial-gradient(80% 50% at 100% 100%, #FFF1C4 0%, rgba(255,241,196,0) 60%),
+    var(--cream);
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+  overscroll-behavior-y:none;
+}
+#app{max-width:480px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom))}
+button{font-family:inherit}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.brand-title{font-family:Georgia,"Times New Roman",serif;font-size:26px;line-height:1.08;letter-spacing:-.01em}
+.brand-sub{margin-top:5px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2)}
+.top-actions{display:flex;gap:8px;flex:0 0 auto}
+.icon-btn{width:40px;height:40px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.72);font-size:16px;display:grid;place-items:center;cursor:pointer;transition:transform .12s,background .2s;color:var(--ink)}
+.icon-btn:active{transform:scale(.93)}
+.icon-btn.on{background:#FFE2D6;border-color:#F2B69E;box-shadow:0 0 0 3px rgba(242,182,158,.35)}
+.modes{display:flex;gap:8px;overflow-x:auto;padding:15px 2px 4px;margin:0 -2px;scrollbar-width:none}
+.modes::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:rgba(255,255,255,.75);border-radius:999px;padding:9px 14px;font-size:13.5px;font-weight:600;color:var(--ink2);cursor:pointer;display:flex;gap:6px;align-items:center;transition:all .18s}
+.chip.on{background:var(--ink);color:#FFF6E0;border-color:var(--ink)}
+.chip.adult.on{background:#8A2E2E;border-color:#8A2E2E;color:#FFE9D6}
+.stage{margin-top:12px;background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.6));border:1px solid rgba(255,255,255,.9);border-radius:var(--r);box-shadow:var(--shadow);padding:18px 16px 14px}
+.wheel-wrap{position:relative;width:100%;max-width:356px;margin:0 auto;aspect-ratio:1}
+canvas#wheel{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0 12px 30px rgba(150,110,20,.20)}
+.pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-top:22px solid var(--ink);z-index:3;filter:drop-shadow(0 3px 3px rgba(0,0,0,.2))}
+.pointer:after{content:"";position:absolute;top:-10px;left:-7px;width:14px;height:14px;border-radius:50%;background:var(--ink)}
+.hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:86px;height:86px;border-radius:50%;border:none;background:var(--ink);color:#FFF6E0;font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 22px rgba(43,33,24,.34),inset 0 0 0 3px rgba(255,216,77,.92);transition:transform .14s;z-index:2}
+.hub:active{transform:translate(-50%,-50%) scale(.95)}
+.hub:disabled{opacity:.55;cursor:default}
+.stage-meta{display:flex;align-items:center;gap:10px;margin-top:15px;font-size:11.5px;color:var(--ink2);letter-spacing:.03em}
+.lv{font-weight:700;color:var(--ink);white-space:nowrap}
+.xpbar{flex:1;height:7px;border-radius:999px;background:rgba(43,33,24,.10);overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--y1),var(--amber));border-radius:999px;transition:width .5s ease}
+.xpnum{white-space:nowrap;font-variant-numeric:tabular-nums}
+.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:12px}
+.act{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 6px 11px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.78);cursor:pointer;color:var(--ink);font-size:11.5px;font-weight:600;letter-spacing:.02em;position:relative;transition:transform .12s,background .2s}
+.act:active{transform:scale(.97)}
+.act .ico{font-size:19px;line-height:1}
+.act b{position:absolute;top:7px;right:8px;background:var(--amber);color:#fff;font-size:10px;min-width:17px;height:17px;border-radius:999px;display:grid;place-items:center;font-weight:800}
+.foot{margin-top:22px;text-align:center;font-size:11px;color:var(--ink3);line-height:1.6}
+.wrap{position:fixed;inset:0;display:grid;place-items:center;padding:18px;z-index:50;pointer-events:none}
+.wrap.show{pointer-events:auto}
+.back{position:fixed;inset:0;background:rgba(43,33,24,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;transition:opacity .22s;z-index:40}
+.back.show{opacity:1}
+.modal{width:100%;max-width:392px;max-height:86vh;overflow:auto;background:var(--paper);border-radius:26px;padding:24px 22px 20px;box-shadow:0 24px 60px rgba(60,40,10,.32);transform:scale(.92) translateY(10px);opacity:0;transition:transform .26s cubic-bezier(.2,.9,.3,1.2),opacity .2s;position:relative;z-index:51}
+.wrap.show .modal{transform:scale(1) translateY(0);opacity:1}
+.m-emoji{font-size:40px;line-height:1;margin-bottom:10px}
+.m-kicker{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink3);margin-bottom:7px;font-weight:700}
+.m-title{font-size:22px;line-height:1.28;font-weight:600;letter-spacing:-.01em;margin:0 0 12px}
+.m-title em{font-style:normal;background:linear-gradient(180deg,transparent 62%,var(--y3) 62%);padding:0 2px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.tag{font-size:11px;font-weight:700;letter-spacing:.03em;padding:5px 9px;border-radius:8px;background:rgba(43,33,24,.06);color:var(--ink2)}
+.tag.her{background:#FFF0D2;color:#8A5A00}
+.tag.him{background:#EAF1E4;color:#3E5B25}
+.tag.us{background:#FFE9E1;color:#8A3B1E}
+.note{font-size:13px;color:var(--ink2);line-height:1.5;margin:-4px 0 16px}
+.rate{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
+.rbtn{padding:11px 4px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:700;cursor:pointer;color:var(--ink2);transition:all .15s}
+.rbtn:active{transform:scale(.96)}
+.rbtn.pick{background:var(--ink);color:#FFF6E0;border-color:var(--ink)}
+.btn{display:block;width:100%;padding:14px;border-radius:15px;border:none;background:var(--ink);color:#FFF6E0;font-size:14.5px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:transform .12s}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:rgba(43,33,24,.06);color:var(--ink)}
+.btn.gold{background:linear-gradient(180deg,var(--y1),var(--y2));color:var(--ink)}
+.btn+.btn{margin-top:8px}
+.b-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.b-row .btn+.btn{margin-top:0}
+input,textarea,select{font-family:inherit;font-size:15px;color:var(--ink);width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 13px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--y2);box-shadow:0 0 0 3px rgba(255,194,46,.22)}
+textarea{resize:vertical;min-height:78px;line-height:1.5}
+label.f{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);margin:14px 0 6px}
+.hint{font-size:12px;color:var(--ink3);line-height:1.5;margin-top:6px}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:10px;align-items:center;padding:12px 13px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.row .grow{flex:1;min-width:0}
+.row .t1{font-size:13.5px;font-weight:600;line-height:1.35}
+.row .t2{font-size:11px;color:var(--ink3);margin-top:2px}
+.row .go{font-size:18px;color:var(--ink3);flex:0 0 auto}
+.switch{width:46px;height:27px;border-radius:999px;background:rgba(43,33,24,.16);position:relative;flex:0 0 auto;cursor:pointer;transition:background .2s;border:none}
+.switch:after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on{background:var(--amber)}
+.switch.on:after{transform:translateX(19px)}
+.modal h3{font-size:16px;margin:20px 0 8px;letter-spacing:-.01em}
+.modal h3:first-child{margin-top:0}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#FFF6E0;padding:12px 18px;border-radius:14px;font-size:13px;font-weight:600;opacity:0;transition:all .25s;z-index:80;pointer-events:none;max-width:88vw;text-align:center;line-height:1.4}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.legend{background:linear-gradient(180deg,#FFF7DC,#FFEFC0);border:1px solid #F3CE62}
+.legend .m-title{color:#5A3E00}
+.legend .m-kicker{color:#A07A12}
+.empty{text-align:center;padding:26px 10px;color:var(--ink3);font-size:13px;line-height:1.6}
+.seal{display:flex;align-items:center;gap:9px;padding:11px 13px;background:#fff;border:1px dashed rgba(43,33,24,.18);border-radius:13px;font-size:12.5px;color:var(--ink3)}
+.seal b{color:var(--ink2)}
+@media (max-width:370px){
+  .brand-title{font-size:22px}
+  .icon-btn{width:36px;height:36px;border-radius:13px}
+  .top-actions{gap:6px}
+  .hub{width:76px;height:76px;font-size:10.5px}
+  .m-title{font-size:20px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div>
+      <div class="brand-title" id="appTitle">Винил и бензин</div>
+      <div class="brand-sub" id="greet">Женя × Малинка</div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="privateBtn" aria-label="Приватный контур" title="Приватный контур">🔥</button>
+      <button class="icon-btn" id="soundBtn" aria-label="Звук">🔊</button>
+      <button class="icon-btn" id="settingsBtn" aria-label="Настройки">⚙️</button>
+    </div>
+  </header>
+
+  <nav class="modes" id="modes"></nav>
+
+  <section class="stage">
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <canvas id="wheel"></canvas>
+      <button class="hub" id="spinBtn">Крутить</button>
+    </div>
+    <div class="stage-meta">
+      <div class="lv" id="lvText">Уровень 1</div>
+      <div class="xpbar"><i id="xpFill"></i></div>
+      <div class="xpnum" id="xpText">0 / 120</div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button class="act" id="envBtn"><span class="ico">✉️</span><span>Конверты</span><b id="envCount" hidden>0</b></button>
+    <button class="act" id="journalBtn"><span class="ico">📖</span><span>Дневник</span></button>
+    <button class="act" id="infoBtn"><span class="ico">💛</span><span>Как играть</span></button>
+  </div>
+
+  <p class="foot">Всё хранится только на этом телефоне.<br>Стоп-слово есть всегда: сказал — и ход отменён, без обид.</p>
+</div>
+
+<div class="back" id="back"></div>
+<div class="wrap" id="wrap"><div class="modal" id="modal"><div id="modalBody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============ helpers ============ */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = (n) => Math.floor(Math.random() * n);
+
+/* ============ data ============ */
+const MODES = [
+  { id: "morning", label: "Утро",     icon: "☀️" },
+  { id: "evening", label: "Вечер",    icon: "🌙" },
+  { id: "day",     label: "Выезд",    icon: "🚗" },
+  { id: "dacha",   label: "Дача",     icon: "🏕️" },
+  { id: "any",     label: "Всё сразу",icon: "🎲" }
+];
+
+const ALL_M = ["morning", "evening", "day", "dacha", "any"];
+const OWNER = {
+  her: { label: "Мир Алины", cls: "her" },
+  him: { label: "Мир Жени",  cls: "him" },
+  us:  { label: "Вместе",    cls: "us"  }
+};
+
+const SEC = [
+  /* ——— УТРО ——— */
+  { id: "m1", e: "☕", t: "Кофе в постель. Варит тот, кто крутил", o: "us",  m: ["morning"], size: "s" },
+  { id: "m2", e: "💛", t: "Найди самое жёлтое место в городе и выпей там кофе", wl: "Самое жёлтое", o: "her", m: ["morning"], size: "m" },
+  { id: "m3", e: "🥐", t: "Завтрак без телефонов. Только разговор", o: "us", m: ["morning"], size: "s" },
+  { id: "m4", e: "🎧", t: "Плейлист на день: по одной песне по очереди", o: "us", m: ["morning"], size: "s" },
+  { id: "m5", e: "🍰", t: "Десерт-загадка: один выбирает, второй угадывает вкус", o: "her", m: ["morning"], size: "s" },
+  { id: "m6", e: "🎹", t: "Женя играет, Алина заказывает песню", o: "him", m: ["morning"], size: "s" },
+  { id: "m7", e: "📷", t: "12 кадров до завтрака. Фото-прогулка", o: "us", m: ["morning"], size: "s" },
+  { id: "m8", e: "🎙️", t: "Голосовое друг другу: чего я тебе желаю сегодня", o: "us", m: ["morning"], size: "s" },
+
+  /* ——— ВЕЧЕР ——— */
+  { id: "e1",  e: "📵", t: "Вечер без телефонов с 20:00", o: "us",  m: ["evening"], size: "m" },
+  { id: "e2",  e: "🎬", t: "Кино: один выбирает фильм, второй — жанр. Без пауз", o: "us", m: ["evening"], size: "m" },
+  { id: "e3",  e: "💿", t: "Пластинка целиком: Алина ставит, Женя слушает", wl: "Пластинка целиком", o: "her", m: ["evening"], size: "m" },
+  { id: "e4",  e: "📖", t: "Читаем вслух по странице друг другу", o: "us", m: ["evening"], size: "s" },
+  { id: "e5",  e: "🍝", t: "Ужин по фото: нашли картинку — приготовили", o: "us", m: ["evening"], size: "m" },
+  { id: "e6",  e: "🎸", t: "Женя играет новое, Алина — первый слушатель", o: "him", m: ["evening"], size: "m" },
+  { id: "e7",  e: "🕯️", t: "Свечи, гипс и эпоксидка. Вечер рукоделия", o: "her", m: ["evening"], size: "m" },
+  { id: "e8",  e: "💬", t: "10 вопросов, на которые вы ещё не отвечали", o: "us", m: ["evening"], size: "m" },
+  { id: "e9",  e: "💆", t: "Массаж 15 минут тому, кто крутил меньше", o: "us", m: ["evening"], size: "s" },
+  { id: "e10", e: "🖼️", t: "Разобрать фото за месяц и выбрать 5 лучших", o: "us", m: ["evening"], size: "s" },
+  { id: "e11", e: "🎞️", t: "Жанр кино, который оба не смотрели", o: "us", m: ["evening"], size: "s" },
+
+  /* ——— ВЫЕЗД ——— */
+  { id: "d1", e: "🚂", t: "Спонтанный город на день: решаем за 20 минут", wl: "Город на день", o: "us",  m: ["day"], size: "b" },
+  { id: "d2", e: "🖼️", t: "Выставка или галерея, о которой не слышали", o: "us", m: ["day"], size: "m" },
+  { id: "d3", e: "🎭", t: "Театр: любые два билета на ближайшую неделю", o: "us", m: ["day"], size: "m" },
+  { id: "d4", e: "📸", t: "Фото-охота: 20 кадров на одну тему", o: "us", m: ["day"], size: "m" },
+  { id: "d5", e: "💿", t: "Виниловый магазин в новом городе", o: "her", m: ["day"], size: "m" },
+  { id: "d6", e: "🗺️", t: "Ткнули в карту — поехали", o: "us", m: ["day"], size: "b" },
+  { id: "d7", e: "☕", t: "Три кофейни за день. Выбрать лучшую", o: "her", m: ["day"], size: "s" },
+  { id: "d8", e: "🎟️", t: "Утренний сеанс в кино в будний день", o: "us", m: ["day"], size: "s" },
+
+  /* ——— ДАЧА ——— */
+  { id: "h1",  e: "🏡", t: "Покажи мне своё детство: дача, двор, истории", wl: "Покажи мне детство", o: "him", m: ["dacha"], size: "b" },
+  { id: "h2",  e: "⛺", t: "Первая ночь в палатке", o: "him", m: ["dacha"], size: "b" },
+  { id: "h3",  e: "🎣", t: "Рыбалка на рассвете. Улов — на ужин", o: "him", m: ["dacha"], size: "m" },
+  { id: "h4",  e: "🚤", t: "Первый раз за рулём лодки", o: "him", m: ["dacha"], size: "m" },
+  { id: "h5",  e: "🐓", t: "Деревенский день: рынок, печь, тишина", wl: "Деревенский день", o: "her", m: ["dacha"], size: "b" },
+  { id: "h6",  e: "🌱", t: "Посадить что-то вместе. Пусть растёт", o: "us", m: ["dacha"], size: "m" },
+  { id: "h7",  e: "🔥", t: "Костёр, гитара, песни до звёзд", o: "him", m: ["dacha"], size: "m" },
+  { id: "h8",  e: "🏍️", t: "Знакомство с эндуро: грунтовка, шлем, инструктаж", wl: "Знакомство с эндуро", o: "him", m: ["dacha"], size: "b" },
+  { id: "h9",  e: "🚲", t: "Велосипед или коньки — по сезону", o: "us", m: ["dacha"], size: "s" },
+  { id: "h10", e: "🌫️", t: "Утренний туман: фото до завтрака", o: "us", m: ["dacha"], size: "s" },
+
+  /* ——— ВСЁ СРАЗУ ——— */
+  { id: "a1", e: "🏂", t: "Сноуборд или вейкборд: первый раз вместе", o: "us", m: ["any"], size: "b" },
+  { id: "a2", e: "🧳", t: "Выходные без плана: собрались и уехали", o: "us", m: ["any"], size: "b", lv: 2 },
+  { id: "a3", e: "🎫", t: "Концерт по афише — и пошли", o: "us", m: ["any"], size: "m" },
+  { id: "a4", e: "🍷", t: "Ужин как в ресторане: меню, свечи, дресс-код", o: "us", m: ["any"], size: "m" },
+  { id: "a5", e: "💛", t: "Свидание как в первый раз. Повторить", o: "us", m: ["any"], size: "m" },
+  { id: "a6", e: "✉️", t: "Капсула времени: письмо себе через год", o: "us", m: ["any"], size: "m" },
+  { id: "a7", e: "🖼️", t: "Домашняя выставка ваших фото", o: "us", m: ["any"], size: "m", lv: 2 },
+  { id: "a8", e: "🎼", t: "Записать песню вместе: Женя играет, Алина поёт", wl: "Записать песню", o: "us", m: ["any"], size: "b", lv: 2 },
+  { id: "a9", e: "🗓️", t: "Придумать ритуал на месяц и держать его", o: "us", m: ["any"], size: "m", lv: 3 },
+  { id: "a10", e: "📷", t: "10 лучших кадров — распечатать и повесить", o: "us", m: ["any"], size: "m" },
+
+  /* ——— МЕХАНИКИ ——— */
+  { id: "x1", e: "🃏", t: "Джокер: придумай свой сектор", wl: "Джокер", o: "us", m: ALL_M, size: "s", k: "joker",    w0: 0.45 },
+  { id: "x2", e: "✌️", t: "Двойной ход: крути ещё", wl: "Двойной ход", o: "us", m: ["evening", "any"], size: "s", k: "double", w0: 0.38 },
+  { id: "x3", e: "🔄", t: "Обмен ходом: отдай спин партнёру", wl: "Обмен ходом", o: "us", m: ["evening", "any"], size: "s", k: "swap", w0: 0.38 },
+  { id: "x4", e: "🎲", t: "«Не согласен»: перекрут с удвоением", wl: "Не согласен", o: "us", m: ALL_M, size: "s", k: "risk",   w0: 0.45 },
+  { id: "x5", e: "✉️", t: "Конверт: желание вслепую", wl: "Конверт", o: "us", m: ALL_M, size: "s", k: "envelope",  w0: 0.55 },
+  { id: "x6", e: "🧹", t: "Пенальти: лёгкое штрафное задание", wl: "Пенальти", o: "us", m: ALL_M, size: "s", k: "penalty", w0: 0.40 }
+];
+
+const ADULT = [
+  { id: "p1", e: "💋", t: "Поцелуй 30 секунд. Не меньше",                              o: "us", m: ["adult"], size: "s", lv: 1, adult: true },
+  { id: "p2", e: "🔥", t: "Три вещи, которые тебя заводят. Вслух",                     o: "us", m: ["adult"], size: "s", lv: 1, adult: true },
+  { id: "p3", e: "💃", t: "Медленный танец под одну песню",                            o: "us", m: ["adult"], size: "s", lv: 1, adult: true },
+  { id: "p4", e: "🤲", t: "Массаж плеч 10 минут, без слов",                            o: "us", m: ["adult"], size: "s", lv: 1, adult: true },
+  { id: "p5", e: "🕯️", t: "Массаж 20 минут при свечах",                               o: "us", m: ["adult"], size: "m", lv: 2, adult: true },
+  { id: "p6", e: "🛁", t: "Ванна вдвоём",                                              o: "us", m: ["adult"], size: "m", lv: 2, adult: true },
+  { id: "p7", e: "🤍", t: "10 минут только объятия. Без разговоров",                   o: "us", m: ["adult"], size: "s", lv: 2, adult: true },
+  { id: "p8", e: "🌙", t: "Вечер без спешки. Только вы двое",                          o: "us", m: ["adult"], size: "m", lv: 3, adult: true },
+  { id: "p9", e: "✨", t: "Скажи вслух своё желание — и оно исполняется",              o: "us", m: ["adult"], size: "m", lv: 3, adult: true }
+];
+
+const LEGEND = { id: "legend", e: "⭐", t: "Легендарный сектор: любое желание в течение месяца", o: "us", m: ALL_M, size: "b", k: "legend" };
+
+const PENALTIES = [
+  "Свари кофе и принеси с улыбкой",
+  "Помой посуду. Молча, но красиво",
+  "5 минут массажа того, чего попросят",
+  "Три комплимента подряд, без повторений",
+  "Принеси воды и не спрашивай зачем",
+  "Спой припев любой песни",
+  "Убери телефон на 15 минут",
+  "Сделай фото партнёра так, чтобы он себе понравился"
+];
+
+const TITLE_PRESETS = ["Винил и бензин", "Жёлтый билет", "Крути, Малинка", "Наизнанку", "Пластинка и мотор", "Жёлтое колесо"];
+
+const XP_BY_SIZE = { s: 10, m: 20, b: 40 };
+const LEVEL_XP = [0, 120, 300, 600, 1000, 1600, 2400, 3600, 5000];
+const ADULT_XP = [0, 100, 260, 520];
+
+/* ============ state ============ */
+const KEY = "vinyl-benzin-v1";
+const DEFAULTS = {
+  v: 1,
+  names: { me: "Женя", her: "Алина", nick: "Малинка" },
+  title: "Винил и бензин",
+  mode: "evening",
+  sound: true,
+  xp: 0,
+  adultXp: 0,
+  weights: {},
+  custom: [],
+  envelopes: { me: [], her: [] },
+  opened: [],
+  history: [],
+  adultOn: false,
+  spins: 0
+};
+
+let FIRST_RUN = false;
+let S = load();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) { FIRST_RUN = true; return JSON.parse(JSON.stringify(DEFAULTS)); }
+    const got = JSON.parse(raw);
+    const out = JSON.parse(JSON.stringify(DEFAULTS));
+    Object.keys(out).forEach(k => { if (got[k] !== undefined) out[k] = got[k]; });
+    out.names = Object.assign({}, DEFAULTS.names, got.names || {});
+    out.envelopes = Object.assign({ me: [], her: [] }, got.envelopes || {});
+    return out;
+  } catch (e) {
+    return JSON.parse(JSON.stringify(DEFAULTS));
+  }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+}
+
+let spinning = false;
+let pendingX2 = false;
+
+/* ============ levels ============ */
+function levelOf(xp, table) {
+  const T = table || LEVEL_XP;
+  let l = 1;
+  for (let i = 0; i < T.length; i++) if (xp >= T[i]) l = i + 1;
+  return l;
+}
+function levelFloor(lv, table) {
+  const T = table || LEVEL_XP;
+  return T[Math.min(lv - 1, T.length - 1)];
+}
+function levelCeil(lv, table) {
+  const T = table || LEVEL_XP;
+  return T[Math.min(lv, T.length - 1)] || T[T.length - 1];
+}
+function adultLevel() { return levelOf(S.adultXp, ADULT_XP); }
+
+function refreshHud() {
+  const lv = levelOf(S.xp);
+  const a = levelFloor(lv), b = levelCeil(lv);
+  const pct = Math.max(0, Math.min(100, ((S.xp - a) / Math.max(1, b - a)) * 100));
+  $("#lvText").textContent = "Уровень " + lv;
+  $("#xpText").textContent = S.xp + " / " + b;
+  $("#xpFill").style.width = pct + "%";
+  $("#appTitle").textContent = S.title || "Винил и бензин";
+  $("#greet").textContent = S.names.me + " × " + (S.names.nick || S.names.her);
+  $("#soundBtn").textContent = S.sound ? "🔊" : "🔇";
+  const pb = $("#privateBtn");
+  if (pb) {
+    pb.classList.toggle("on", !!S.adultOn);
+    pb.title = S.adultOn ? "Приватный контур включён" : "Приватный контур";
+  }
+  document.title = S.title || "Винил и бензин";
+  const sealed = S.envelopes.me.length + S.envelopes.her.length;
+  const badge = $("#envCount");
+  badge.hidden = sealed === 0;
+  badge.textContent = sealed;
+}
+
+/* ============ pool ============ */
+function allSectors() {
+  return SEC.concat(ADULT).concat(S.custom || []);
+}
+function weightOf(s) {
+  const w = S.weights[s.id];
+  const base = (w === undefined ? 1 : w);
+  return Math.max(0.28, base) * (s.w0 || 1);
+}
+function poolFor(mode) {
+  if (mode === "adult" && !S.adultOn) return [];
+  const lv = levelOf(S.xp);
+  const alv = adultLevel();
+  return allSectors().filter(s => {
+    if (s.k === "legend") return false;
+    if (mode === "adult") return !!s.adult && alv >= (s.lv || 1);
+    if (s.adult) return false;
+    if (!s.m || s.m.indexOf(mode) === -1) return false;
+    return lv >= (s.lv || 1);
+  });
+}
+
+/* ============ wheel ============ */
+const cv = $("#wheel");
+const ctx = cv.getContext("2d");
+let W = 340, rot = -Math.PI / 2, segs = [];
+
+const PALETTE = ["#FFD84D", "#FFE9A6", "#FFC22E", "#FFF3CC", "#FFDF7A", "#FFEFC2"];
+
+function shortLabel(t, max) {
+  max = max || 16;
+  const clean = String(t).replace(/^«|»$/g, "");
+  if (clean.length <= max) return clean;
+  let cut = clean.slice(0, max - 1);
+  const sp = cut.lastIndexOf(" ");
+  if (sp > max - 9) cut = cut.slice(0, sp);
+  return cut.replace(/[.,;:—\-\s]+$/, "") + "…";
+}
+
+function layout() {
+  const list = poolFor(S.mode);
+  const weights = list.map(s => weightOf(s));
+  const total = weights.reduce((a, b) => a + b, 0) || 1;
+  let a = -Math.PI / 2;
+  segs = list.map((s, i) => {
+    const span = (weights[i] / total) * Math.PI * 2;
+    const o = { s: s, start: a, end: a + span, mid: a + span / 2, w: weights[i] };
+    a += span;
+    return o;
+  });
+  return segs;
+}
+
+function resize() {
+  const r = cv.getBoundingClientRect();
+  const size = Math.max(200, r.width || 340);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(size * dpr);
+  cv.height = Math.round(size * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  W = size;
+  render();
+}
+
+function render(highlight) {
+  const cx = W / 2, cy = W / 2, R = W / 2 - 3;
+  ctx.clearRect(0, 0, W, W);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+
+  segs.forEach((seg, i) => {
+    const isHi = highlight === seg.s.id;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, R, seg.start, seg.end);
+    ctx.closePath();
+    ctx.fillStyle = isHi ? "#FFB800" : PALETTE[i % PALETTE.length];
+    ctx.fill();
+    ctx.lineWidth = isHi ? 3 : 1;
+    ctx.strokeStyle = isHi ? "#2B2118" : "rgba(43,33,24,.16)";
+    ctx.stroke();
+  });
+
+  segs.forEach((seg, i) => {
+    const span = seg.end - seg.start;
+    if (span < 0.10) return;
+    const mid = seg.mid;
+    ctx.save();
+    ctx.rotate(mid);
+    const flip = mid > Math.PI / 2 && mid < Math.PI * 1.5;
+    const label = shortLabel(seg.s.wl || seg.s.t, span > 0.55 ? 18 : 13);
+    ctx.font = "700 11.5px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
+    ctx.fillStyle = "rgba(43,33,24,.88)";
+    ctx.textBaseline = "middle";
+    if (flip) {
+      ctx.rotate(Math.PI);
+      ctx.textAlign = "left";
+      ctx.fillText(label, -(R - 13), 0);
+    } else {
+      ctx.textAlign = "right";
+      ctx.fillText(label, R - 13, 0);
+    }
+    ctx.restore();
+  });
+
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 1, 0, Math.PI * 2);
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "rgba(255,255,255,.75)";
+  ctx.stroke();
+}
+
+/* ============ sound ============ */
+let AC = null;
+function tickSound() {
+  if (!S.sound) return;
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime;
+    const o = AC.createOscillator();
+    const g = AC.createGain();
+    o.type = "square";
+    o.frequency.value = 1150;
+    g.gain.setValueAtTime(0.03, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t + 0.06);
+  } catch (e) {}
+}
+function winSound() {
+  if (!S.sound) return;
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.09, 0.18].forEach((d, i) => {
+      const t = AC.currentTime + d;
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = "triangle";
+      o.frequency.value = [523, 659, 784][i];
+      g.gain.setValueAtTime(0.06, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.connect(g); g.connect(AC.destination);
+      o.start(t); o.stop(t + 0.24);
+    });
+  } catch (e) {}
+}
+
+/* ============ spin ============ */
+function currentIndexAtPointer() {
+  const p = -Math.PI / 2;
+  const local = ((p - rot) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+  for (let i = 0; i < segs.length; i++) {
+    const a = ((segs[i].start % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const b = ((segs[i].end % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    if (a <= b) { if (local >= a && local < b) return i; }
+    else { if (local >= a || local < b) return i; }
+  }
+  return -1;
+}
+
+function pickWeighted() {
+  const total = segs.reduce((a, s) => a + s.w, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < segs.length; i++) {
+    r -= segs[i].w;
+    if (r <= 0) return i;
+  }
+  return segs.length - 1;
+}
+
+function spin() {
+  if (spinning) return;
+  layout();
+  render();
+  if (!segs.length) { toast("Здесь пока пусто"); return; }
+
+  const legendary = Math.random() < 0.02;
+  const idx = legendary ? -1 : pickWeighted();
+  const seg = legendary ? null : segs[idx];
+
+  spinning = true;
+  $("#spinBtn").disabled = true;
+
+  let target;
+  if (legendary) {
+    const extra = Math.PI * 2 * (6 + rnd(3)) + Math.random() * Math.PI * 2;
+    target = rot + extra;
+  } else {
+    const jitter = (Math.random() - 0.5) * (seg.end - seg.start) * 0.6;
+    const want = -Math.PI / 2 - (seg.mid + jitter);
+    const turns = Math.PI * 2 * (5 + rnd(3));
+    target = want + turns;
+    while (target <= rot + Math.PI * 2 * 4) target += Math.PI * 2;
+  }
+
+  const from = rot;
+  const delta = target - from;
+  const dur = 4200;
+  const t0 = performance.now();
+  let lastIdx = currentIndexAtPointer();
+
+  function frame(now) {
+    const p = Math.min(1, (now - t0) / dur);
+    const eased = 1 - Math.pow(1 - p, 3.2);
+    rot = from + delta * eased;
+    render();
+    const cur = currentIndexAtPointer();
+    if (cur !== lastIdx) { lastIdx = cur; tickSound(); }
+    if (p < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      spinning = false;
+      $("#spinBtn").disabled = false;
+      if (navigator.vibrate) { try { navigator.vibrate(18); } catch (e) {} }
+      winSound();
+      finishSpin(legendary);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function finishSpin(legendary) {
+  S.spins = (S.spins || 0) + 1;
+  save();
+  if (legendary) {
+    openLegend();
+    return;
+  }
+  const seg = segs[currentIndexAtPointer()] || segs[0];
+  if (!seg) return;
+  const s = seg.s;
+  if (s.k) handleMechanic(s);
+  else showResult(s, { x2: pendingX2 });
+}
+
+/* ============ result ============ */
+let current = null;
+
+function ownerTag(o) {
+  const m = OWNER[o] || OWNER.us;
+  return '<span class="tag ' + m.cls + '">' + esc(m.label) + "</span>";
+}
+
+function showResult(s, opts) {
+  opts = opts || {};
+  const xpBase = XP_BY_SIZE[s.size] || 20;
+  const xp = opts.x2 ? xpBase * 2 : xpBase;
+  current = { sec: s, rated: false, xp: xp };
+  pendingX2 = false;
+
+  const big = s.size === "b";
+  const modeLabel = (MODES.filter(m => m.id === S.mode)[0] || {}).label || "Сейчас";
+
+  openModal(
+    '<div class="m-emoji">' + esc(s.e || "💛") + "</div>" +
+    '<div class="m-kicker">Выпало · ' + esc(modeLabel) + "</div>" +
+    '<div class="m-title">' + esc(s.t) + "</div>" +
+    '<div class="tags">' + ownerTag(s.o) + '<span class="tag">+' + xp + " XP</span>" +
+    (big ? '<span class="tag">на выходные</span>' : "") + "</div>" +
+    (big ? '<p class="note">Это большой пункт. Не на полчаса — выберите день, когда вам хорошо вместе.</p>' : "") +
+    '<div class="rate">' +
+      '<button class="rbtn" data-rate="fire">🔥 Зашло</button>' +
+      '<button class="rbtn" data-rate="meh">😐 Норм</button>' +
+      '<button class="rbtn" data-rate="no">🚫 Не моё</button>' +
+    "</div>" +
+    '<button class="btn gold" data-act="again">Крутить ещё</button>' +
+    '<button class="btn ghost" data-act="close">Закрыть</button>' +
+    '<div class="hint">Оценка меняет колесо: то, что зашло, будет выпадать чаще.</div>'
+  );
+}
+
+function rate(kind) {
+  if (!current || current.rated) return;
+  current.rated = true;
+  const id = current.sec.id;
+  const w = S.weights[id] === undefined ? 1 : S.weights[id];
+  if (kind === "fire") S.weights[id] = Math.min(2.6, w + 0.4);
+  else if (kind === "no") S.weights[id] = Math.max(0.3, w * 0.4);
+  else S.weights[id] = w;
+
+  S.history.unshift({
+    id: id, t: current.sec.t, e: current.sec.e, at: Date.now(),
+    rating: kind, xp: current.xp, mode: S.mode
+  });
+  if (S.history.length > 120) S.history.length = 120;
+
+  addXp(current.xp);
+  save();
+  refreshHud();
+
+  $$("[data-rate]").forEach(b => b.classList.toggle("pick", b.dataset.rate === kind));
+  const hint = $(".hint");
+  if (hint) hint.textContent = kind === "fire" ? "Записано. Это будет выпадать чаще." : kind === "no" ? "Записано. Уберём подальше." : "Записано.";
+}
+
+function addXp(n) {
+  if (!n) return;
+  const before = levelOf(S.xp);
+  S.xp += n;
+  const after = levelOf(S.xp);
+  if (after > before) {
+    setTimeout(function () {
+      toast("Уровень " + after + "! Открылись новые сектора");
+    }, 260);
+  }
+}
+
+/* ============ mechanics ============ */
+function handleMechanic(s) {
+  if (s.k === "joker") return openJoker();
+  if (s.k === "double") {
+    toast("Двойной ход!");
+    pendingX2 = false;
+    setTimeout(function () { spin(); }, 520);
+    return;
+  }
+  if (s.k === "swap") {
+    openModal(
+      '<div class="m-emoji">🔄</div>' +
+      '<div class="m-kicker">Обмен ходом</div>' +
+      '<div class="m-title">Передай телефон партнёру</div>' +
+      '<p class="note">Теперь крутит он или она. Тот же режим, следующее задание.</p>' +
+      '<button class="btn gold" data-act="close">Передал</button>'
+    );
+    return;
+  }
+  if (s.k === "risk") {
+    openModal(
+      '<div class="m-emoji">🎲</div>' +
+      '<div class="m-kicker">«Не согласен»</div>' +
+      '<div class="m-title">Перекрут с удвоением</div>' +
+      '<p class="note">Крути ещё раз. Выпадет задание с двойным опытом. Или сразу штраф — и гуляй.</p>' +
+      '<button class="btn gold" data-act="risk2">Удвоить и крутить</button>' +
+      '<button class="btn ghost" data-act="riskPenalty">Сразу штраф</button>'
+    );
+    return;
+  }
+  if (s.k === "penalty") {
+    const p = PENALTIES[rnd(PENALTIES.length)];
+    openModal(
+      '<div class="m-emoji">🧹</div>' +
+      '<div class="m-kicker">Пенальти</div>' +
+      '<div class="m-title">' + esc(p) + "</div>" +
+      '<p class="note">Выполняется сразу. Это же игра, а не приговор.</p>' +
+      '<button class="btn gold" data-act="close">Сделано</button>'
+    );
+    return;
+  }
+  if (s.k === "envelope") return openEnvelopes(true);
+  if (s.k === "legend") return openLegend();
+}
+
+function openLegend() {
+  openModal(
+    '<div class="m-emoji">⭐</div>' +
+    '<div class="m-kicker">Легендарный сектор</div>' +
+    '<div class="m-title">Любое желание<br>в течение месяца</div>' +
+    '<p class="note">Шанс был один из пятидесяти. Один из вас загадывает — второй исполняет. Срок — до конца месяца.</p>' +
+    '<button class="btn gold" data-act="close">Загадать</button>',
+    "legend"
+  );
+  S.history.unshift({ id: "legend", t: LEGEND.t, e: LEGEND.e, at: Date.now(), rating: "fire", xp: 100, mode: S.mode });
+  addXp(100);
+  save();
+  refreshHud();
+}
+
+function openJoker() {
+  openModal(
+    '<div class="m-emoji">🃏</div>' +
+    '<div class="m-kicker">Джокер</div>' +
+    '<div class="m-title">Придумай сектор</div>' +
+    '<p class="note">Он останется в колесе навсегда и появится в режиме «Всё сразу».</p>' +
+    '<label class="f" for="jokerInput">Что выпадет в следующий раз?</label>' +
+    '<input id="jokerInput" maxlength="80" placeholder="Например: ужин при свечах без телефонов">' +
+    '<div style="height:12px"></div>' +
+    '<button class="btn gold" data-act="jokerSave">Добавить в колесо</button>'
+  );
+  setTimeout(function () { const i = $("#jokerInput"); if (i) i.focus(); }, 120);
+}
+
+function saveJoker() {
+  const input = $("#jokerInput");
+  const t = input ? input.value.trim() : "";
+  if (!t) { toast("Пусто. Напиши что-нибудь"); return; }
+  S.custom.push({ id: "c" + Date.now(), e: "🃏", t: t, o: "us", m: ["any"], size: "m" });
+  addXp(15);
+  save();
+  refreshHud();
+  closeModal();
+  toast("Сектор добавлен");
+}
+
+/* ============ envelopes ============ */
+function openEnvelopes(autoDraw) {
+  const me = S.envelopes.me, her = S.envelopes.her;
+  const body =
+    '<div class="m-emoji">✉️</div>' +
+    '<div class="m-kicker">Закрытые конверты</div>' +
+    '<div class="m-title">Желания вслепую</div>' +
+    '<p class="note">Каждый пишет свои желания. Второй не видит, что внутри — даже после того, как конверт запечатан. Колесо тянет наугад.</p>' +
+    '<div class="list">' +
+      '<div class="seal">🔒 <span class="grow"><b>' + esc(S.names.me) + '</b> · ' + me.length + ' ' + plural(me.length, "желание", "желания", "желаний") + "</span></div>" +
+      '<div class="seal">🔒 <span class="grow"><b>' + esc(S.names.her) + '</b> · ' + her.length + ' ' + plural(her.length, "желание", "желания", "желаний") + "</span></div>" +
+    "</div>" +
+    '<h3>Добавить</h3>' +
+    '<div class="b-row">' +
+      '<button class="btn ghost" data-act="addMe">+ Мой конверт</button>' +
+      '<button class="btn ghost" data-act="addHer">+ ' + esc(S.names.her) + "</button>" +
+    "</div>" +
+    '<div style="height:14px"></div>' +
+    '<button class="btn gold" data-act="drawEnv">Открыть случайное</button>' +
+    (S.opened.length ? '<div class="hint">Уже открыто: ' + S.opened.length + "</div>" : "");
+  openModal(body);
+  if (autoDraw) setTimeout(drawEnvelope, 240);
+}
+
+function plural(n, a, b, c) {
+  const n10 = n % 10, n100 = n % 100;
+  if (n10 === 1 && n100 !== 11) return a;
+  if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return b;
+  return c;
+}
+
+function addWish(who) {
+  openModal(
+    '<div class="m-emoji">✍️</div>' +
+    '<div class="m-kicker">' + esc(who === "me" ? S.names.me : S.names.her) + '</div>' +
+    '<div class="m-title">Желание в конверт</div>' +
+    '<p class="note">Пиши то, что действительно хочется. Второй увидит это только когда оно выпадет.</p>' +
+    '<textarea id="wishInput" maxlength="200" placeholder="Например: целый вечер только про нас, без планов и телефонов"></textarea>' +
+    '<div style="height:12px"></div>' +
+    '<button class="btn gold" data-act="wishSave" data-who="' + who + '">Запечатать</button>' +
+    '<button class="btn ghost" data-act="envBack">Назад</button>'
+  );
+  setTimeout(function () { const i = $("#wishInput"); if (i) i.focus(); }, 120);
+}
+
+function saveWish(who) {
+  const input = $("#wishInput");
+  const t = input ? input.value.trim() : "";
+  if (!t) { toast("Пусто. Напиши желание"); return; }
+  S.envelopes[who].push({ t: t, at: Date.now() });
+  save();
+  refreshHud();
+  openEnvelopes(false);
+  toast("Запечатано");
+}
+
+function drawEnvelope() {
+  const all = [];
+  S.envelopes.me.forEach((w, i) => all.push({ who: "me", i: i, w: w }));
+  S.envelopes.her.forEach((w, i) => all.push({ who: "her", i: i, w: w }));
+  if (!all.length) { toast("Конверты пусты"); return; }
+  const pick = all[rnd(all.length)];
+  const whoLabel = pick.who === "me" ? S.names.me : S.names.her;
+  if (pick.who === "me") S.envelopes.me.splice(pick.i, 1);
+  else S.envelopes.her.splice(pick.i, 1);
+  S.opened.unshift({ t: pick.w.t, who: whoLabel, at: Date.now() });
+  if (S.opened.length > 60) S.opened.length = 60;
+  save();
+  refreshHud();
+  openModal(
+    '<div class="m-emoji">💌</div>' +
+    '<div class="m-kicker">Из конверта · ' + esc(whoLabel) + '</div>' +
+    '<div class="m-title">' + esc(pick.w.t) + "</div>" +
+    '<p class="note">Второй узнал это только сейчас. Так и задумано.</p>' +
+    '<button class="btn gold" data-act="close">Берёмся</button>'
+  );
+}
+
+/* ============ journal ============ */
+function openJournal() {
+  if (!S.history.length) {
+    openModal(
+      '<div class="m-emoji">📖</div>' +
+      '<div class="m-title">Дневник пока пуст</div>' +
+      '<p class="note">Здесь будут все выпавшие задания и ваши оценки. Через месяц это станет вашей историей.</p>' +
+      '<button class="btn ghost" data-act="close">Закрыть</button>'
+    );
+    return;
+  }
+  const rows = S.history.slice(0, 40).map(function (h) {
+    const icon = h.rating === "fire" ? "🔥" : h.rating === "no" ? "🚫" : "😐";
+    const d = new Date(h.at);
+    const date = d.toLocaleDateString("ru-RU", { day: "2-digit", month: "short" });
+    return '<div class="row"><div style="font-size:18px">' + esc(h.e || "•") + "</div>" +
+      '<div class="grow"><div class="t1">' + esc(h.t) + "</div>" +
+      '<div class="t2">' + date + " · " + esc(modeName(h.mode)) + (h.xp ? " · +" + h.xp + " XP" : "") + "</div></div>" +
+      '<div style="font-size:16px">' + icon + "</div></div>";
+  }).join("");
+  openModal(
+    '<div class="m-emoji">📖</div>' +
+    '<div class="m-kicker">' + (S.spins || S.history.length) + ' спинов</div>' +
+    '<div class="m-title">Дневник</div>' +
+    '<div class="list">' + rows + "</div>" +
+    '<div style="height:14px"></div>' +
+    '<button class="btn ghost" data-act="close">Закрыть</button>'
+  );
+}
+
+function modeName(id) {
+  const m = MODES.filter(x => x.id === id)[0];
+  if (id === "adult") return "Приватное";
+  return m ? m.label : "Сейчас";
+}
+
+/* ============ info ============ */
+function openInfo() {
+  openModal(
+    '<div class="m-emoji">💛</div>' +
+    '<div class="m-title">Как это работает</div>' +
+    '<p class="note">Пять правил, и всё.</p>' +
+    '<h3>1. Один спин — одно задание</h3>' +
+    '<p class="note">Крутите по очереди. Выпало — делаете. Не подошло — «Не моё», и оно уходит в тень.</p>' +
+    '<h3>2. Колесо учится</h3>' +
+    '<p class="note">Оценка 🔥 делает сектор больше и вероятнее, 🚫 — меньше. Через месяц это будет ваше колесо, а не чужое.</p>' +
+    '<h3>3. Два мира</h3>' +
+    '<p class="note">Сектора помечены: жёлтые — мир Алины, зелёные — мир Жени, розовые — вместе. Смысл в том, чтобы пробовать чужое.</p>' +
+    '<h3>4. Конверты</h3>' +
+    '<p class="note">Пишете желания тайно, тянете наугад. Работает, даже если вы в разных городах.</p>' +
+    '<h3>5. Стоп-слово</h3>' +
+    '<p class="note">Любой может сказать «стоп» — задание отменяется без объяснений и обид. Это не отказ от игры, это её правило.</p>' +
+    '<div style="height:6px"></div>' +
+    '<button class="btn gold" data-act="close">Понятно</button>'
+  );
+}
+
+/* ============ settings ============ */
+function openSettings() {
+  const presets = TITLE_PRESETS.map(function (t) {
+    const on = t === S.title ? " gold" : " ghost";
+    return '<button class="btn' + on + '" data-title="' + esc(t) + '" style="font-size:13px;padding:11px 6px">' + esc(t) + "</button>";
+  }).join("");
+  const adultState = S.adultOn ? "включён" : "выключен";
+  openModal(
+    '<div class="m-emoji">⚙️</div>' +
+    '<div class="m-title">Настройки</div>' +
+    '<label class="f">Название</label>' +
+    '<input id="setTitle" value="' + esc(S.title) + '" maxlength="40">' +
+    '<div class="hint">Или выберите из вариантов:</div>' +
+    '<div class="b-row" style="margin-top:8px;grid-template-columns:1fr 1fr">' + presets + "</div>" +
+
+    '<label class="f">Имена</label>' +
+    '<input id="setMe" value="' + esc(S.names.me) + '" maxlength="24" placeholder="Твоё имя">' +
+    '<div style="height:8px"></div>' +
+    '<input id="setHer" value="' + esc(S.names.her) + '" maxlength="24" placeholder="Её имя">' +
+    '<div style="height:8px"></div>' +
+    '<input id="setNick" value="' + esc(S.names.nick) + '" maxlength="24" placeholder="Как ты её зовёшь">' +
+
+    '<h3>Звук</h3>' +
+    '<div class="row"><div class="grow"><div class="t1">Щелчки колеса</div><div class="t2">Тихий звук на каждом секторе</div></div>' +
+    '<button class="switch' + (S.sound ? " on" : "") + '" id="setSound" aria-label="Звук"></button></div>' +
+
+    '<h3>Приватный контур</h3>' +
+    '<div class="row"><div class="grow"><div class="t1">Только для нас · ' + esc(adultState) + '</div><div class="t2">Когда включён — кнопка в строке режимов. Уровни: флирт → ближе → ещё ближе</div></div>' +
+    '<button class="switch' + (S.adultOn ? " on" : "") + '" id="setAdult" aria-label="Приватный контур"></button></div>' +
+    '<div class="hint">Сейчас открыт уровень ' + adultLevel() + " из 3. Второй откроется на " + ADULT_XP[1] + " XP контура.</div>" +
+
+    '<h3>Данные</h3>' +
+    '<div class="b-row">' +
+      '<button class="btn ghost" data-act="export">Экспорт</button>' +
+      '<button class="btn ghost" data-act="import">Импорт</button>' +
+    "</div>" +
+    '<div style="height:8px"></div>' +
+    '<button class="btn ghost" data-act="reset">Сбросить прогресс</button>' +
+
+    '<div style="height:14px"></div>' +
+    '<button class="btn gold" data-act="saveSettings">Сохранить</button>'
+  );
+}
+
+function saveSettings() {
+  const t = $("#setTitle"), me = $("#setMe"), her = $("#setHer"), nick = $("#setNick");
+  if (t && t.value.trim()) S.title = t.value.trim();
+  if (me && me.value.trim()) S.names.me = me.value.trim();
+  if (her && her.value.trim()) S.names.her = her.value.trim();
+  if (nick && nick.value.trim()) S.names.nick = nick.value.trim();
+  save();
+  refreshHud();
+  renderModes();
+  closeModal();
+  toast("Сохранено");
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "koleso-" + new Date().toISOString().slice(0, 10) + ".json";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 600);
+}
+
+function importData() {
+  const inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = ".json,application/json";
+  inp.onchange = function () {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const fr = new FileReader();
+    fr.onload = function () {
+      try {
+        const got = JSON.parse(String(fr.result));
+        if (!got || typeof got !== "object") throw new Error("bad");
+        S = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), got);
+        save();
+        refreshHud();
+        renderModes();
+        layout();
+        render();
+        closeModal();
+        toast("Импортировано");
+      } catch (e) { toast("Не получилось прочитать файл"); }
+    };
+    fr.readAsText(f);
+  };
+  inp.click();
+}
+
+function resetAll() {
+  openModal(
+    '<div class="m-emoji">🧨</div>' +
+    '<div class="m-title">Сбросить всё?</div>' +
+    '<p class="note">Опыт, оценки, конверты и дневник исчезнут. Имена и название останутся.</p>' +
+    '<button class="btn gold" data-act="resetYes">Да, сбросить</button>' +
+    '<button class="btn ghost" data-act="close">Передумал</button>'
+  );
+}
+
+function resetYes() {
+  const keep = { names: S.names, title: S.title, sound: S.sound, adultOn: S.adultOn };
+  S = JSON.parse(JSON.stringify(DEFAULTS));
+  S.names = keep.names; S.title = keep.title; S.sound = keep.sound; S.adultOn = keep.adultOn;
+  S.mode = "evening";
+  save();
+  refreshHud();
+  renderModes();
+  layout();
+  render();
+  closeModal();
+  toast("Чистый лист");
+}
+
+/* ============ приватный контур ============ */
+function toggleAdult() {
+  S.adultOn = !S.adultOn;
+  if (S.adultOn) S.mode = "adult";
+  else if (S.mode === "adult") S.mode = "evening";
+  save();
+  refreshHud();
+  renderModes();
+  layout();
+  render();
+  const sw = document.getElementById("setAdult");
+  if (sw) sw.classList.toggle("on", S.adultOn);
+  toast(S.adultOn ? "Приватный контур включён" : "Приватный контур выключен");
+}
+
+/* ============ modes UI ============ */
+function renderModes() {
+  const box = $("#modes");
+  const items = MODES.slice();
+  if (S.adultOn) items.push({ id: "adult", label: "Только для нас", icon: "🔥", adult: true });
+  box.innerHTML = items.map(function (m) {
+    const on = S.mode === m.id ? " on" : "";
+    const ad = m.adult ? " adult" : "";
+    return '<button class="chip' + on + ad + '" data-mode="' + m.id + '">' + m.icon + " " + esc(m.label) + "</button>";
+  }).join("");
+}
+
+function setMode(id) {
+  if (id !== "adult" && !MODES.some(m => m.id === id)) return;
+  if (id === "adult" && !S.adultOn) { toast("Включи приватный контур в настройках"); return; }
+  S.mode = id;
+  save();
+  renderModes();
+  layout();
+  render();
+  refreshHud();
+}
+
+/* ============ modal plumbing ============ */
+function openModal(html, cls) {
+  $("#modalBody").innerHTML = html;
+  $("#modal").className = "modal" + (cls ? " " + cls : "");
+  $("#wrap").classList.add("show");
+  $("#back").classList.add("show");
+  document.body.style.overflow = "hidden";
+  modalOpen = true;
+}
+let modalOpen = false;
+function closeModal() {
+  if (!modalOpen) return;
+  if (current && !current.rated) rate("meh");
+  current = null;
+  $("#wrap").classList.remove("show");
+  $("#back").classList.remove("show");
+  document.body.style.overflow = "";
+  modalOpen = false;
+  setTimeout(function () {
+    if (!modalOpen) $("#modalBody").innerHTML = "";
+  }, 240);
+}
+
+/* ============ toast ============ */
+let toastTimer = null;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2100);
+}
+
+/* ============ events ============ */
+document.addEventListener("click", function (ev) {
+  const t = ev.target.closest("[data-act],[data-mode],[data-rate],[data-title]");
+  if (!t) return;
+
+  if (t.dataset.mode) { setMode(t.dataset.mode); return; }
+
+  if (t.dataset.rate) { ev.preventDefault(); rate(t.dataset.rate); return; }
+
+  if (t.dataset.title) {
+    S.title = t.dataset.title;
+    save();
+    refreshHud();
+    $$("[data-title]").forEach(function (b) {
+      b.className = "btn" + (b.dataset.title === S.title ? " gold" : " ghost");
+    });
+    return;
+  }
+
+  const act = t.dataset.act;
+  if (!act) return;
+  ev.preventDefault();
+
+  switch (act) {
+    case "close": closeModal(); break;
+    case "again": closeModal(); setTimeout(spin, 260); break;
+    case "saveSettings": saveSettings(); break;
+    case "export": exportData(); break;
+    case "import": importData(); break;
+    case "reset": resetAll(); break;
+    case "resetYes": resetYes(); break;
+    case "addMe": addWish("me"); break;
+    case "addHer": addWish("her"); break;
+    case "wishSave": saveWish(t.dataset.who); break;
+    case "envBack": openEnvelopes(false); break;
+    case "drawEnv": drawEnvelope(); break;
+    case "jokerSave": saveJoker(); break;
+    case "risk2":
+      pendingX2 = true;
+      closeModal();
+      setTimeout(function () { spin(); }, 300);
+      break;
+    case "riskPenalty":
+      closeModal();
+      setTimeout(function () { handleMechanic({ k: "penalty" }); }, 260);
+      break;
+  }
+});
+
+$("#spinBtn").addEventListener("click", spin);
+$("#privateBtn").addEventListener("click", toggleAdult);
+$("#settingsBtn").addEventListener("click", openSettings);
+$("#journalBtn").addEventListener("click", openJournal);
+$("#envBtn").addEventListener("click", function () { openEnvelopes(false); });
+$("#infoBtn").addEventListener("click", openInfo);
+$("#soundBtn").addEventListener("click", function () {
+  S.sound = !S.sound;
+  save();
+  refreshHud();
+  if (S.sound) winSound();
+});
+$("#back").addEventListener("click", closeModal);
+$("#wrap").addEventListener("click", function (ev) {
+  if (ev.target && ev.target.id === "wrap") closeModal();
+});
+document.addEventListener("click", function (ev) {
+  if (ev.target && ev.target.id === "setSound") {
+    S.sound = !S.sound;
+    save();
+    refreshHud();
+    ev.target.classList.toggle("on", S.sound);
+  }
+  if (ev.target && ev.target.id === "setAdult") toggleAdult();
+});
+document.addEventListener("keydown", function (ev) {
+  if (ev.key === "Escape") closeModal();
+  if (ev.key === " " && !modalOpen) { ev.preventDefault(); spin(); }
+});
+window.addEventListener("resize", resize);
+
+/* ============ init ============ */
+function init() {
+  renderModes();
+  refreshHud();
+  layout();
+  resize();
+  if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+  if (FIRST_RUN) setTimeout(openInfo, 700);
+}
+init();
+</script>
+</body>
+</html>
