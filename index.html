@@ -1448,42 +1448,57 @@ function stageById(id) {
 }
 
 function openPath() {
-  const cur = currentStageIndex();
-  const me = S.names.me, her = S.names.her;
   const rows = STAGES.map(function (st, i) {
     const avail = stageAvailable(st);
-    const mine = stageDiscussed(st, me), theirs = stageDiscussed(st, her);
-    const sMine = stageSigned(st, me), sTheirs = stageSigned(st, her);
     const done = stageComplete(st);
-    const dec = stageDecision(st);
-    const status = done ? "пройдена" : i === cur ? "сейчас" : (avail ? "открыта" : "скрыта");
-    const decisionLine = (dec && dec.t) ? '<div class="t2">«' + esc(dec.t) + '»</div>' : "";
-    const sigLine = (sMine || sTheirs)
-      ? '<div class="t2">подписи: ' + (sMine ? "ты" : "—") + " / " + (sTheirs ? esc(her) : "—") + "</div>"
-      : "";
-    return '<div class="row" style="align-items:flex-start">' +
-      '<div style="font-size:18px">' + (done ? "✅" : avail ? "🧭" : "🔒") + "</div>" +
-      '<div class="grow"><div class="t1">' + esc(st.title) + " · " + esc(status) + "</div>" +
-      '<div class="t2">' + esc(st.verse) + " — " + esc(st.note) + "</div>" +
-      '<div class="t2">ты ' + mine + "/" + st.need + " · " + esc(her) + " " + theirs + "/" + st.need + "</div>" +
-      decisionLine + sigLine + "</div></div>";
+    const icon = done ? "✅" : avail ? "🧭" : "🔒";
+    return '<button class="row" data-act="stageOpen" data-i="' + i + '" style="width:100%;text-align:left;color:var(--ink);cursor:pointer">' +
+      '<div style="font-size:18px">' + icon + "</div>" +
+      '<div class="grow"><div class="t1">' + esc(st.title) + "</div>" +
+      '<div class="t2">' + esc(st.verse) + "</div></div>" +
+      '<div class="go">›</div></button>';
   }).join("");
 
-  const st = STAGES[cur];
-  const canDecide = stageAvailable(st);
   openModal(
     '<div class="m-emoji">🧭</div>' +
     '<div class="m-kicker">Наш путь</div>' +
-    '<div class="m-title">Стадия «' + esc(st.title) + '»</div>' +
-    '<p class="note">Вопросы обсуждаем вслух. Стадия закрывается, когда оба прошли свою часть и решение подписано вами двумя.</p>' +
+    '<div class="m-title">Стадии</div>' +
     '<div class="list">' + rows + "</div>" +
-    '<div style="height:14px"></div>' +
-    (canDecide && !st.decisionOptional
-      ? '<button class="btn gold" data-act="decOpen" data-stage="' + esc(st.id) + '">Решение стадии</button>'
-      : canDecide
-        ? '<div class="hint">На этой стадии решений не нужно — просто вопросы и разговор.</div>'
-        : '<div class="hint">Стадия «Завет» откроется, когда предыдущая будет пройдена.</div>') +
     '<button class="btn ghost" data-act="close">Закрыть</button>'
+  );
+}
+
+function openStageDetail(i) {
+  const st = STAGES[i];
+  if (!st) return;
+  const avail = stageAvailable(st);
+  const done = stageComplete(st);
+  const mine = stageDiscussed(st, S.names.me);
+  const theirs = stageDiscussed(st, S.names.her);
+  const sMine = stageSigned(st, S.names.me);
+  const sTheirs = stageSigned(st, S.names.her);
+  const dec = stageDecision(st);
+
+  const body = !avail
+    ? '<p class="note">Откроется, когда предыдущая стадия будет пройдена.</p>'
+    : '<p class="note">' + esc(st.note) + "</p>" +
+      '<div class="row"><div class="grow"><div class="t1">Вопросы</div>' +
+      '<div class="t2">ты ' + mine + "/" + st.need + " · " + esc(S.names.her) + " " + theirs + "/" + st.need + "</div></div></div>" +
+      (st.decisionOptional
+        ? '<div class="row"><div class="grow"><div class="t1">Решение не обязательно</div><div class="t2">Эта стадия закрывается вопросами. Решение можно записать по желанию.</div></div></div>'
+        : '<div class="row"><div class="grow"><div class="t1">Решение стадии</div><div class="t2">' + esc(st.decision) + "</div>" +
+          ((dec && dec.t) ? '<div class="t2">«' + esc(dec.t) + '»</div>' : "") +
+          '<div class="t2">подписи: ' + (sMine ? "ты" : "—") + " / " + (sTheirs ? esc(S.names.her) : "—") + "</div></div></div>");
+
+  openModal(
+    '<div class="m-emoji">' + (done ? "✅" : avail ? "🧭" : "🔒") + "</div>" +
+    '<div class="m-kicker">' + esc(st.verse) + "</div>" +
+    '<div class="m-title">' + esc(st.title) + "</div>" +
+    body +
+    '<div style="height:14px"></div>' +
+    (avail ? '<button class="btn gold" data-act="stageQs" data-i="' + i + '">К вопросам стадии</button>' : "") +
+    (avail && !st.decisionOptional ? '<button class="btn ghost" data-act="decOpen" data-stage="' + esc(st.id) + '">Решение стадии</button>' : "") +
+    '<button class="btn ghost" data-act="pathBack">Назад к стадиям</button>'
   );
 }
 
@@ -2210,6 +2225,9 @@ document.addEventListener("click", function (ev) {
     case "qDone": qDone(t.dataset.id); break;
     case "qBan": banQuestion(t.dataset.id, t.dataset.cat); break;
     case "qShare": shareQuestion(t.dataset.q); break;
+    case "stageOpen": openStageDetail(parseInt(t.dataset.i, 10)); break;
+    case "stageQs": setMode("talk"); closeModal(); break;
+    case "pathBack": openPath(); break;
     case "decOpen": openDecision(t.dataset.stage); break;
     case "decSign": signDecision(t.dataset.stage); break;
     case "syncCancel":
