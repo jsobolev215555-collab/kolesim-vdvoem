@@ -317,7 +317,10 @@ const SEC = [
   { id: "v2", e: "😂", t: "Самый смешной случай в твоей жизни", wl: "Смешной случай", o: "us", m: ["evening"], size: "s" },
   { id: "v3", e: "🍲", t: "Приготовить блюдо из детства партнёра", wl: "Блюдо из детства", o: "us", m: ["evening"], size: "m" },
   { id: "v4", e: "🌙", t: "Час без телефонов и планов — только разговор", wl: "Час разговора", o: "us", m: ["evening"], size: "m" },
-  { id: "v5", e: "🎲", t: "День исполнения желаний: один загадывает, второй исполняет", wl: "День желаний", o: "us", m: ["any"], size: "m" }
+  { id: "v5", e: "🎲", t: "День исполнения желаний: один загадывает, второй исполняет", wl: "День желаний", o: "us", m: ["any"], size: "m" },
+  { id: "k5", e: "🎙️", t: "Послушать её подкаст и сказать, что зацепило", wl: "Её подкаст", o: "her", m: ["evening"], size: "m" },
+  { id: "k6", e: "🎧", t: "Придумать вместе тему для следующего выпуска", wl: "Тема выпуска", o: "her", m: ["any"], size: "s" },
+  { id: "v6", e: "📸", t: "Снять кадр для обложки её выпуска", wl: "Кадр для обложки", o: "us", m: ["any"], size: "m" }
 ];
 
 const ADULT = [
@@ -448,15 +451,21 @@ const QUESTIONS = {
 /* ============ стадии пути ============ */
 const STAGES = [
   {
+    id: "closer", title: "Ближе", verse: "Екклесиаст 4:9–10",
+    note: "Тёплые вопросы друг о друге — без глубины и без планов",
+    cats: ["warm", "us"], need: 4, decisionOptional: true,
+    decision: "Что нам обоим нравится делать вместе — и что попробуем дальше?"
+  },
+  {
     id: "trust", title: "Доверие", verse: "Ефесянам 5:21",
     note: "Вера каждого, путь к Богу, открытость",
-    cats: ["faith", "story", "warm"], need: 6,
+    cats: ["faith", "story"], need: 4,
     decision: "Как мы говорим о вере друг с другом — без давления и споров?"
   },
   {
     id: "honest", title: "Честность", verse: "Ефесянам 4:26, 32",
     note: "Конфликты, обиды, прощение, границы",
-    cats: ["forgive", "us"], need: 6,
+    cats: ["forgive"], need: 4,
     decision: "Наше правило ссоры: что делаем, когда накрывает?"
   },
   {
@@ -504,8 +513,9 @@ function stageSigned(st, name) {
 }
 
 function stageComplete(st) {
-  return stageDoneBy(st, S.names.me) && stageDoneBy(st, S.names.her) &&
-    stageSigned(st, S.names.me) && stageSigned(st, S.names.her);
+  if (!stageDoneBy(st, S.names.me) || !stageDoneBy(st, S.names.her)) return false;
+  if (st.decisionOptional) return true;
+  return stageSigned(st, S.names.me) && stageSigned(st, S.names.her);
 }
 
 function currentStageIndex() {
@@ -684,8 +694,8 @@ function levelCeil(lv, table) {
   return T[Math.min(lv, T.length - 1)] || T[T.length - 1];
 }
 function adultLevel() {
-  if (!stageComplete(STAGES[0])) return 1;
-  if (!stageComplete(STAGES[1])) return 2;
+  if (!stageComplete(STAGES[1])) return 1;
+  if (!stageComplete(STAGES[2])) return 2;
   return 3;
 }
 
@@ -732,7 +742,7 @@ function poolFor(mode) {
     if (s.k === "legend") return false;
     if (s.home && !S.homeOn) return false;
     if (s.k === "secret" && !S.secretsOn) return false;
-    if (s.tier === 3 && !stageAvailable(STAGES[3])) return false;
+    if (s.tier === 3 && !stageComplete(STAGES[3])) return false;
     if (s.k === "q" && s.m && s.m.indexOf("talk") !== -1 && openStageCats().indexOf(s.cat) === -1) return false;
     if (mode === "adult") return !!s.adult && alv >= (s.lv || 1);
     if (s.adult) return false;
@@ -1199,10 +1209,26 @@ function showQuestion(cat, replaced) {
       : '<p class="note">Отвечаем вслух. Сначала один, потом второй — на этот же вопрос.</p>') +
     '<button class="btn gold" data-act="qDone" data-id="' + esc(q.id) + '">Ответили</button>' +
     '<button class="btn ghost" data-act="qNext" data-cat="' + esc(cat) + '">Другой вопрос</button>' +
+    '<button class="btn ghost" data-act="qShare" data-q="' + esc(q.soft || q.t) + '">Отправить в чат</button>' +
     '<button class="btn ghost" data-act="qBan" data-id="' + esc(q.id) + '" data-cat="' + esc(cat) + '">Не зашёл</button>' +
     '<button class="btn ghost" data-act="close">Позже</button>' +
     '<div class="hint">' + esc(prog) + '</div>'
   );
+}
+
+function shareQuestion(text) {
+  const msg = "Вопрос: «" + text + "»";
+  if (navigator.share) {
+    navigator.share({ text: msg }).catch(function () {});
+    return;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(msg).then(function () { toast("Вопрос скопирован"); }).catch(function () {
+      toast("Не получилось скопировать");
+    });
+  } else {
+    toast("Копирование недоступно");
+  }
 }
 
 function banQuestion(id, cat) {
@@ -1452,9 +1478,11 @@ function openPath() {
     '<p class="note">Вопросы обсуждаем вслух. Стадия закрывается, когда оба прошли свою часть и решение подписано вами двумя.</p>' +
     '<div class="list">' + rows + "</div>" +
     '<div style="height:14px"></div>' +
-    (canDecide
+    (canDecide && !st.decisionOptional
       ? '<button class="btn gold" data-act="decOpen" data-stage="' + esc(st.id) + '">Решение стадии</button>'
-      : '<div class="hint">Стадия «Завет» откроется, когда предыдущая будет пройдена.</div>') +
+      : canDecide
+        ? '<div class="hint">На этой стадии решений не нужно — просто вопросы и разговор.</div>'
+        : '<div class="hint">Стадия «Завет» откроется, когда предыдущая будет пройдена.</div>') +
     '<button class="btn ghost" data-act="close">Закрыть</button>'
   );
 }
@@ -2181,6 +2209,7 @@ document.addEventListener("click", function (ev) {
     case "qNext": showQuestion(t.dataset.cat); break;
     case "qDone": qDone(t.dataset.id); break;
     case "qBan": banQuestion(t.dataset.id, t.dataset.cat); break;
+    case "qShare": shareQuestion(t.dataset.q); break;
     case "decOpen": openDecision(t.dataset.stage); break;
     case "decSign": signDecision(t.dataset.stage); break;
     case "syncCancel":
