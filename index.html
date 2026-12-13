@@ -40,6 +40,9 @@ button{font-family:inherit}
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .brand-title{font-family:Georgia,"Times New Roman",serif;font-size:26px;line-height:1.08;letter-spacing:-.01em}
 .brand-sub{margin-top:5px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2)}
+.brand-tag{margin-top:3px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);opacity:.85}
+.photo-day{display:block;width:100%;margin:10px 0 0;padding:10px 12px;border:1px dashed rgba(236,159,0,.45);border-radius:14px;background:rgba(255,216,77,.12);color:var(--ink2);font-family:inherit;font-size:13px;text-align:left;cursor:pointer}
+.photo-day b{color:var(--ink)}
 .top-actions{display:flex;gap:8px;flex:0 0 auto}
 .icon-btn{width:40px;height:40px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.72);font-size:16px;display:grid;place-items:center;cursor:pointer;transition:transform .12s,background .2s;color:var(--ink)}
 .icon-btn:active{transform:scale(.93)}
@@ -156,6 +159,7 @@ label.f{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text
     <div>
       <div class="brand-title" id="appTitle">Колесим вдвоём</div>
       <div class="brand-sub" id="greet">Женя × Малинка</div>
+      <div class="brand-tag">жёлтое и кадры</div>
     </div>
     <div class="top-actions">
       <button class="icon-btn" id="infoBtn" aria-label="Правила" title="Правила">📖</button>
@@ -178,6 +182,8 @@ label.f{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text
   </section>
 
   <div class="talk-hint" id="talkHint" hidden></div>
+
+  <button class="photo-day" id="photoDay" hidden></button>
 
   <div class="actions">
     <button class="act" id="pathBtn"><span class="ico">🧭</span><span>Наш путь</span></button>
@@ -1731,6 +1737,35 @@ function chipRow(act, options, selected, onlyOne) {
   }).join("");
 }
 
+const PHOTO_THEMES = [
+  "жёлтое в городе", "тень", "руки", "отражения", "утро без спешки", "дождь за окном",
+  "свет из окна", "дорога куда-то", "её смех", "что-то маленькое", "старое и тёплое",
+  "жёлтый свет на стене", "плёнка и пыль", "наш стол", "чужой двор", "небо между домами"
+];
+
+function photoTheme() {
+  return PHOTO_THEMES[dayNumber() % PHOTO_THEMES.length];
+}
+
+function renderPhotoDay() {
+  const el = $("#photoDay");
+  if (!el) return;
+  el.hidden = false;
+  el.innerHTML = "📸 Кадр дня · <b>" + esc(photoTheme()) + "</b>";
+}
+
+function openPhotoDay() {
+  openModal(
+    '<div class="m-emoji">📸</div>' +
+    '<div class="m-kicker">жёлтое и кадры</div>' +
+    '<div class="m-title">Кадр дня</div>' +
+    '<p class="note">Тема сегодня — <b>' + esc(photoTheme()) + "</b>.</p>" +
+    '<p class="note">Один кадр с телефона, без постановки. Покажете друг другу — и этого достаточно.</p>' +
+    '<p class="note" style="opacity:.7">Тема меняется каждый день.</p>' +
+    '<button class="btn gold" data-act="close">Снять</button>'
+  );
+}
+
 const DATE_CATS = [
   { id: "rest",   t: "Ресторан", icon: "🍽️", opts: ["итальянская кухня", "японская кухня", "русская кухня", "грузинская кухня", "стейк-хаус", "что-то новое"] },
   { id: "cinema", t: "Кино",     icon: "🎬", opts: ["комедия", "драма", "триллер", "фантастика", "что-то новое"] },
@@ -2917,6 +2952,8 @@ document.addEventListener("visibilitychange", function () {
   }
   if (syncOn()) pullState();
 });
+renderPhotoDay();
+$("#photoDay").addEventListener("click", openPhotoDay);
 init();
 </script>
 </body>
