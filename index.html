@@ -1722,16 +1722,21 @@ function chipRow(act, options, selected, onlyOne) {
 
 function openInviteCreate() {
   inviteMode = "create";
-  calMonth = calMonth || new Date();
-  if (!draft) draft = { days: [], times: ["19:00"], places: [], after: [], note: "" };
+  if (!draft) draft = { variants: [], note: "" };
+  const list = draft.variants.length
+    ? draft.variants.map(function (v, i) {
+        return '<div class="row"><div class="grow"><div class="t1">' + esc(v) + '</div></div>' +
+          '<button class="cal-nav" data-act="invDelVar" data-i="' + i + '">✕</button></div>';
+      }).join("")
+    : '<p class="note">Пока пусто — добавь хотя бы один.</p>';
   openModal(
     '<div class="m-emoji">🌹</div>' +
     '<div class="m-kicker">Приглашение на свидание</div>' +
-    '<div class="m-title">Твоё приглашение</div>' +
-    '<p class="note">Дату она выберет сама — из календаря. Ты увидишь, какой день она выбрала.</p>' +
-    '<h3>Во сколько</h3><div class="chips">' + chipRow("invTime", INVITE_TIMES, draft.times) + "</div>" +
-    '<h3>Куда</h3><div class="chips">' + chipRow("invPlace", INVITE_PLACES, draft.places) + "</div>" +
-    '<h3>Что после</h3><div class="chips">' + chipRow("invAfter", INVITE_AFTER, draft.after) + "</div>" +
+    '<div class="m-title">Что предлагаешь</div>' +
+    '<p class="note">Предложи варианты. Она выберет, что ей по душе, и сама решит, когда и во сколько.</p>' +
+    '<div class="list">' + list + "</div>" +
+    '<input id="invVar" maxlength="60" placeholder="Например: каток и чай после">' +
+    '<button class="btn ghost" data-act="invAddVar">Добавить вариант</button>' +
     '<h3>Пара слов</h3>' +
     '<input id="invNote" maxlength="120" placeholder="Например: хочу увидеть тебя без спешки" value="' + esc(draft.note) + '">' +
     '<div style="height:12px"></div>' +
@@ -1744,17 +1749,22 @@ function openInviteAnswer() {
   inviteMode = "answer";
   const inv = S.invite;
   if (!inv) return;
-  if (!pick) pick = { day: "", time: "", place: "", after: "", trust: {} };
+  if (!pick) pick = { v: "", day: "", time: "19:00" };
+  const variants = (inv.variants || []).map(function (v, i) {
+    const on = pick.v === String(i) ? " on-row" : "";
+    return '<button class="row' + on + '" data-act="invPickVar" data-v="' + i + '" style="width:100%;text-align:left;color:var(--ink)">' +
+      '<div class="grow"><div class="t1">' + esc(v) + "</div></div></button>";
+  }).join("");
   openModal(
     '<div class="m-emoji">💌</div>' +
     '<div class="m-kicker">' + esc(inv.by) + " приглашает</div>" +
-    '<div class="m-title">Ты свободна?</div>' +
+    '<div class="m-title">Что тебе по душе?</div>' +
     (inv.note ? '<p class="note">«' + esc(inv.note) + '»</p>' : "") +
-    '<p class="note">Выбери день из тех, что подходят, и как тебе удобнее.</p>' +
-    calHTML(inv.days, pick.day) +
-    '<h3>Во сколько</h3><div class="chips">' + chipRow("invPickTime", inv.times, pick.time ? [pick.time] : []) + "</div>" +
-    '<h3>Куда</h3><div class="chips">' + chipRow("invPickPlace", inv.places, pick.place ? [pick.place] : []) + "</div>" +
-    '<h3>Что после</h3><div class="chips">' + chipRow("invPickAfter", inv.after, pick.after ? [pick.after] : []) + "</div>" +
+    '<div class="list">' + variants + "</div>" +
+    '<h3>Когда удобно</h3>' +
+    calHTML(null, pick.day) +
+    '<h3>Во сколько</h3>' +
+    '<input id="pickTime" type="time" value="' + esc(pick.time) + '">' +
     '<div style="height:12px"></div>' +
     '<button class="btn gold" data-act="invAnswer">Ответить</button>' +
     '<button class="btn ghost" data-act="close">Позже</button>'
@@ -1767,27 +1777,30 @@ function openInviteResult() {
   const a = inv.ans;
   openModal(
     '<div class="m-emoji">✅</div>' +
-    '<div class="m-kicker">' + esc(inv.by) + ' зовёт</div>' +
-    '<div class="m-title">' + esc(a.day ? fmtISO(a.day) : "день за тобой") + "</div>" +
-    '<p class="note">' + esc(a.time || "время за тобой") + " · " + esc(a.place || "место за тобой") + " · " + esc(a.after || "после — на твоё усмотрение") + "</p>" +
+    '<div class="m-kicker">' + esc(inv.by) + ' · её выбор</div>' +
+    '<div class="m-title">' + esc(fmtISO(a.day)) + ", " + esc(a.time) + "</div>" +
+    '<p class="note">' + esc(a.variant) + "</p>" +
     '<button class="btn ghost" data-act="close">Закрыть</button>'
   );
 }
 
+function readDraftFields() {
+  const v = $("#invVar"), n = $("#invNote");
+  if (n && n.value.trim()) draft.note = n.value.trim();
+  return v ? v.value.trim() : "";
+}
+
 function createInvite() {
   if (!draft) { toast("Заполни форму"); return; }
-  if (!draft.times.length) { toast("Выбери время"); return; }
-  if (!draft.places.length) { toast("Выбери, куда"); return; }
-  const noteEl = $("#invNote");
+  const pending = readDraftFields();
+  if (pending) draft.variants.push(pending);
+  if (!draft.variants.length) { toast("Добавь хотя бы один вариант"); return; }
   S.invite = {
     id: "i" + Date.now(),
     by: S.names.me,
     at: Date.now(),
-    days: null,
-    times: draft.times.slice(),
-    places: draft.places.slice(),
-    after: draft.after.length ? draft.after.slice() : ["после — на твоё усмотрение"],
-    note: noteEl ? noteEl.value.trim().slice(0, 120) : "",
+    variants: draft.variants.slice(0, 4),
+    note: draft.note,
     ans: null
   };
   draft = null; pick = null;
@@ -1803,10 +1816,18 @@ function createInvite() {
 
 function answerInvite() {
   if (!S.invite) return;
-  if (!pick || !pick.day) { toast("Выбери день"); return; }
+  const t = $("#pickTime");
+  if (t) pick.time = t.value || pick.time;
+  if (pick.v === "") { toast("Выбери вариант"); return; }
+  if (!pick.day) { toast("Выбери день"); return; }
   if (!pick.time) { toast("Выбери время"); return; }
-  if (!pick.place) { toast("Выбери, куда"); return; }
-  S.invite.ans = { day: pick.day, time: pick.time, place: pick.place, after: pick.after, at: Date.now() };
+  S.invite.ans = {
+    v: pick.v,
+    variant: (S.invite.variants || [])[parseInt(pick.v, 10)] || "",
+    day: pick.day,
+    time: pick.time,
+    at: Date.now()
+  };
   save(); pushSoon(); renderModes(); closeModal();
   toast("Ответ отправлен");
 }
@@ -2734,30 +2755,27 @@ document.addEventListener("click", function (ev) {
         draft.days.sort();
         openInviteCreate();
       } else {
+        const ti = $("#pickTime"); if (ti) pick.time = ti.value || pick.time;
         pick.day = d;
         openInviteAnswer();
       }
       break;
     }
-    case "invTime": {
-      const v = t.dataset.v, i = draft.times.indexOf(v);
-      if (i === -1) draft.times.push(v); else draft.times.splice(i, 1);
-      draft.times.sort();
+    case "invAddVar": {
+      const v = readDraftFields();
+      if (v) { draft.variants.push(v.slice(0, 60)); }
       openInviteCreate(); break;
     }
-    case "invPlace": {
-      const v = t.dataset.v, i = draft.places.indexOf(v);
-      if (i === -1) draft.places.push(v); else draft.places.splice(i, 1);
+    case "invDelVar": {
+      readDraftFields();
+      draft.variants.splice(parseInt(t.dataset.i, 10), 1);
       openInviteCreate(); break;
     }
-    case "invAfter": {
-      const v = t.dataset.v, i = draft.after.indexOf(v);
-      if (i === -1) draft.after.push(v); else draft.after.splice(i, 1);
-      openInviteCreate(); break;
+    case "invPickVar": {
+      const ti = $("#pickTime"); if (ti) pick.time = ti.value || pick.time;
+      pick.v = t.dataset.v;
+      openInviteAnswer(); break;
     }
-    case "invPickTime": pick.time = t.dataset.v; openInviteAnswer(); break;
-    case "invPickPlace": pick.place = t.dataset.v; openInviteAnswer(); break;
-    case "invPickAfter": pick.after = t.dataset.v; openInviteAnswer(); break;
     case "invSend": createInvite(); break;
     case "invAnswer": answerInvite(); break;
     case "datesHide": hideDates(); break;
