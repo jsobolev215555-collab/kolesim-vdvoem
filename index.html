@@ -539,6 +539,7 @@ const DEFAULTS = {
   homeOn: false,
   qSeen: [],
   qDone: [],
+  qBan: {},
   secretSeen: {},
   lastVariant: {},
   custom: [],
@@ -1083,18 +1084,44 @@ function questionPool(cat) {
   return QUESTIONS[cat].map(function (q, i) { return { id: cat + ":" + i, t: q, cat: cat }; });
 }
 
+const SOFT = {
+  "deep:0": "Что тебя сейчас тревожит — и как ты с этим справляешься?",
+  "deep:1": "Что тебе бывает трудно сказать вслух — даже мне?",
+  "deep:2": "Что в себе ты обычно показываешь не сразу?",
+  "deep:3": "Бывало, что ты чувствовал себя одиноким рядом со мной? Что помогло бы?",
+  "deep:4": "Есть ли воспоминание, которое до сих пор отзывается? Можно без подробностей.",
+  "deep:5": "О чём тебе сейчас труднее всего молиться?",
+  "deep:6": "Где тебе кажется, что ты не дотягиваешь?",
+  "deep:7": "Есть ли что-то, за что ты до сих пор себя коришь?",
+  "deep:8": "Есть ли тема, которую ты обходишь даже наедине с собой?",
+  "deep:9": "Что из прошлого ты хотел бы не тащить в нашу семью?"
+};
+
+const Q_BAN_DAYS = 30;
+
+function isBanned(id) {
+  const b = S.qBan && S.qBan[id];
+  if (!b) return false;
+  return (Date.now() - b) < Q_BAN_DAYS * 24 * 3600 * 1000;
+}
+
 function nextQuestion(cat) {
   const pool = questionPool(cat);
   const seen = Array.isArray(S.qSeen) ? S.qSeen : [];
-  let cand = pool.filter(function (q) { return seen.indexOf(q.id) === -1; });
-  if (!cand.length) { cand = pool; seen.length = 0; }
+  let cand = pool.filter(function (q) { return seen.indexOf(q.id) === -1 && !isBanned(q.id); });
+  if (!cand.length) cand = pool.filter(function (q) { return !isBanned(q.id); });
+  if (!cand.length) cand = pool;
   const pick = cand[rnd(cand.length)];
   S.qSeen = [pick.id].concat(seen).slice(0, 14);
   save();
-  return pick;
+  const banned = !!(S.qBan && S.qBan[pick.id]);
+  return {
+    id: pick.id, cat: pick.cat, t: pick.t,
+    soft: banned ? (SOFT[pick.id] || "") : ""
+  };
 }
 
-function showQuestion(cat) {
+function showQuestion(cat, replaced) {
   const q = nextQuestion(cat);
   const label = Q_LABELS[q.cat] || Q_LABELS[cat] || "Вопрос";
   const g = qNextGoal();
@@ -1102,13 +1129,25 @@ function showQuestion(cat) {
   openModal(
     '<div class="m-emoji">🎴</div>' +
     '<div class="m-kicker">Вопрос · ' + esc(label) + '</div>' +
-    '<div class="m-title">«' + esc(q.t) + '»</div>' +
-    '<p class="note">Отвечаем вслух. Сначала один, потом второй — на этот же вопрос.</p>' +
+    '<div class="m-title">«' + esc(q.soft || q.t) + '»</div>' +
+    (replaced
+      ? '<p class="note">Прошлый вопрос отложили. Этот — та же тема, другая формулировка.</p>'
+      : '<p class="note">Отвечаем вслух. Сначала один, потом второй — на этот же вопрос.</p>') +
     '<button class="btn gold" data-act="qDone" data-id="' + esc(q.id) + '">Ответили</button>' +
     '<button class="btn ghost" data-act="qNext" data-cat="' + esc(cat) + '">Другой вопрос</button>' +
+    '<button class="btn ghost" data-act="qBan" data-id="' + esc(q.id) + '" data-cat="' + esc(cat) + '">Не зашёл</button>' +
     '<button class="btn ghost" data-act="close">Позже</button>' +
     '<div class="hint">' + esc(prog) + '</div>'
   );
+}
+
+function banQuestion(id, cat) {
+  if (!S.qBan || typeof S.qBan !== "object") S.qBan = {};
+  S.qBan[id] = Date.now();
+  save();
+  pushSoon();
+  showQuestion(cat, true);
+  toast("Отложили на месяц — вернётся в другой формулировке");
 }
 
 function pickSecret(sec) {
@@ -1595,6 +1634,7 @@ function syncPayload() {
     v: 1,
     r: Date.now(),
     q: (S.qDone || []).slice(0, 120),
+    b: S.qBan || {},
     w: sealed.concat(opened).map(function (w) {
       return { i: w.id, t: w.t, a: w.at || 0, h: w.who, o: w.status === "opened" ? 1 : 0, p: w.openedAt || 0 };
     })
@@ -1611,6 +1651,13 @@ function mergePayload(p) {
       changed = true;
     }
   });
+  if (p.b && typeof p.b === "object" && !Array.isArray(p.b)) {
+    if (!S.qBan || typeof S.qBan !== "object") S.qBan = {};
+    Object.keys(p.b).forEach(function (id) {
+      const ts = Number(p.b[id]) || 0;
+      if (!S.qBan[id] || ts > S.qBan[id]) { S.qBan[id] = ts; changed = true; }
+    });
+  }
   const byId = {};
   S.wishes.forEach(function (w) { byId[w.id] = w; });
   p.w.forEach(function (it) {
@@ -1962,6 +2009,7 @@ document.addEventListener("click", function (ev) {
     case "syncConnect": doConnect(); break;
     case "qNext": showQuestion(t.dataset.cat); break;
     case "qDone": qDone(t.dataset.id); break;
+    case "qBan": banQuestion(t.dataset.id, t.dataset.cat); break;
     case "syncCancel":
       clearPairHash();
       closeModal();
