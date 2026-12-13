@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Наше колесо">
 <meta name="robots" content="noindex, nofollow">
-<title>Винил и бензин</title>
+<title>Колесим вдвоём</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -143,7 +143,7 @@ label.f{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text
 <div id="app">
   <header class="top">
     <div>
-      <div class="brand-title" id="appTitle">Винил и бензин</div>
+      <div class="brand-title" id="appTitle">Колесим вдвоём</div>
       <div class="brand-sub" id="greet">Женя × Малинка</div>
     </div>
     <div class="top-actions">
@@ -719,7 +719,7 @@ const DEFAULTS = {
   v: 1,
   names: { me: "Женя", her: "Малинка", nick: "Малинка" },
   owner: "me",
-  title: "Винил и бензин",
+  title: "Колесим вдвоём",
   mode: "daily",
   sound: true,
   xp: 0,
@@ -784,6 +784,7 @@ function load() {
       else if (w.who === "her") w.who = out.names.her;
     });
     if (out.mode === "morning" || out.mode === "evening") out.mode = "daily";
+    if (!out.title || out.title === "Винил и бензин") out.title = "Колесим вдвоём";
     if (!out.talk || typeof out.talk !== "object" || Array.isArray(out.talk)) out.talk = {};
     if (!out.decisions || typeof out.decisions !== "object") out.decisions = {};
     if (out.names && out.names.nick && out.names.nick !== out.names.her) {
@@ -842,7 +843,7 @@ function adultLevel() {
 }
 
 function refreshHud() {
-  $("#appTitle").textContent = S.title || "Винил и бензин";
+  $("#appTitle").textContent = S.title || "Колесим вдвоём";
   $("#greet").textContent = S.names.me + " × " + (S.names.nick || S.names.her);
   $("#soundBtn").textContent = S.sound ? "🔊" : "🔇";
   const pb = $("#privateBtn");
@@ -860,7 +861,7 @@ function refreshHud() {
       th.hidden = true;
     }
   }
-  document.title = S.title || "Винил и бензин";
+  document.title = S.title || "Колесим вдвоём";
   const sealed = S.wishes.filter(function (w) { return w.status === "sealed"; }).length;
   const badge = $("#envCount");
   badge.hidden = sealed === 0;
