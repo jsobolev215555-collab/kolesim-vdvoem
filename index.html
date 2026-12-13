@@ -483,6 +483,14 @@ const SEC = [
   { id: "dd30", e: "📱", t: "Обмен телефонами на час: показать галерею и плейлист", wl: "Обмен телефонами", o: "us", m: ["dates"], size: "m" },
   { id: "dd31", e: "🎟️", t: "Два билета на что угодно — решили за пять минут", wl: "Два билета", o: "us", m: ["dates"], size: "s" },
   { id: "dd32", e: "🛋️", t: "Вечер без экранов: карточки вопросов и тишина между ними", wl: "Без экранов", o: "us", m: ["dates"], size: "m" },
+
+  /* ——— СВИДАНИЯ С ОГОНЬКОМ (только при включённом контуре) ——— */
+  { id: "dh1", e: "🕯️", t: "Свидание при свечах — телефоны в другой комнате до утра", wl: "Свечи без телефонов", o: "us", m: ["dates"], size: "m", adult: true, lv: 1 },
+  { id: "dh2", e: "💆", t: "Массаж друг другу после свидания", wl: "Массаж после", o: "us", m: ["dates"], size: "m", adult: true, lv: 1 },
+  { id: "dh3", e: "🍷", t: "Ужин, после которого не хочется расходиться", wl: "Ужин без спешки", o: "us", m: ["dates"], size: "m", adult: true, lv: 1 },
+  { id: "dh4", e: "🛁", t: "Ванна вдвоём после долгого дня", wl: "Ванна вдвоём", o: "us", m: ["dates"], size: "m", adult: true, lv: 2 },
+  { id: "dh5", e: "🌙", t: "Свидание, которое заканчивается не у двери", wl: "Не у двери", o: "us", m: ["dates"], size: "m", adult: true, lv: 2 },
+  { id: "dh6", e: "🔥", t: "Вечер без правил — кроме одного: не спешить", wl: "Без правил", o: "us", m: ["dates"], size: "m", adult: true, lv: 3 },
   { id: "d2", e: "⛷️", t: "Лыжи по целине до леса", wl: "Лыжи по целине", o: "us", m: ["dacha"], size: "m", core: true, sa: ["winter"] },
   { id: "d3", e: "🍲", t: "Печка и какао после улицы", wl: "Печка и какао", o: "us", m: ["dacha"], size: "s", core: true, sa: ["winter"] },
   { id: "d4", e: "⛄", t: "Слепить снеговика и снять его", wl: "Снеговик", o: "us", m: ["dacha"], size: "s", sa: ["winter"] },
@@ -945,8 +953,11 @@ function poolFor(mode) {
     if (s.k === "secret" && !S.secretsOn) return false;
     if (s.tier === 3 && !stageComplete(STAGES[3])) return false;
     if (s.k === "q" && s.m && s.m.indexOf("talk") !== -1 && openStageCats().indexOf(s.cat) === -1) return false;
-    if (mode === "adult") return !!s.adult && alv >= (s.lv || 1);
-    if (s.adult) return false;
+    if (mode === "adult") return !!s.adult && !!s.m && s.m.indexOf("adult") !== -1 && alv >= (s.lv || 1);
+    if (s.adult) {
+      if (s.m && s.m.indexOf("dates") !== -1) return !!S.adultOn && alv >= (s.lv || 1);
+      return false;
+    }
     if (!s.m || s.m.indexOf(mode) === -1) return false;
     return true;
   });
