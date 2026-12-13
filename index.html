@@ -191,7 +191,8 @@ const MODES = [
   { id: "evening", label: "Вечер",    icon: "🌙" },
   { id: "day",     label: "Выезд",    icon: "🚗" },
   { id: "dacha",   label: "Дача",     icon: "🏕️" },
-  { id: "any",     label: "Всё сразу",icon: "🎲" }
+  { id: "any",     label: "Всё сразу",icon: "🎲" },
+  { id: "talk",    label: "Разговор", icon: "🎴" }
 ];
 
 const ALL_M = ["morning", "evening", "day", "dacha", "any"];
@@ -203,17 +204,17 @@ const OWNER = {
 
 const SEC = [
   /* ——— УТРО ——— */
-  { id: "m1", e: "☕", t: "Кофе в постель. Варит тот, кто крутил", o: "us",  m: ["morning"], size: "s" },
+  { id: "m1", e: "☕", t: "Кофе в постель. Варит тот, кто крутил", o: "us",  m: ["morning"], size: "s", home: true },
   { id: "m2", e: "💛", t: "Найди самое жёлтое место в городе и выпей там кофе", wl: "Самое жёлтое", o: "her", m: ["morning"], size: "m" },
-  { id: "m3", e: "🥐", t: "Завтрак без телефонов. Только разговор", o: "us", m: ["morning"], size: "s" },
+  { id: "m3", e: "🥐", t: "Завтрак без телефонов. Только разговор", o: "us", m: ["morning"], size: "s", home: true },
   { id: "m4", e: "🎧", t: "Плейлист на день: по одной песне по очереди", o: "us", m: ["morning"], size: "s" },
   { id: "m5", e: "🍰", t: "Десерт-загадка: один выбирает, второй угадывает вкус", o: "her", m: ["morning"], size: "s" },
   { id: "m6", e: "🎹", t: "Женя играет, Алина заказывает песню", o: "him", m: ["morning"], size: "s" },
-  { id: "m7", e: "📷", t: "12 кадров до завтрака. Фото-прогулка", o: "us", m: ["morning"], size: "s" },
+  { id: "m7", e: "📷", t: "12 кадров до завтрака. Фото-прогулка", o: "us", m: ["morning"], size: "s", home: true },
   { id: "m8", e: "🎙️", t: "Голосовое друг другу: чего я тебе желаю сегодня", o: "us", m: ["morning"], size: "s" },
 
   /* ——— ВЕЧЕР ——— */
-  { id: "e1",  e: "📵", t: "Вечер без телефонов с 20:00", o: "us",  m: ["evening"], size: "m" },
+  { id: "e1",  e: "📵", t: "Вечер без телефонов с 20:00", o: "us",  m: ["evening"], size: "m", home: true },
   { id: "e2",  e: "🎬", t: "Кино: один выбирает фильм, второй — жанр. Без пауз", o: "us", m: ["evening"], size: "m" },
   { id: "e3",  e: "💿", t: "Пластинка целиком: Алина ставит, Женя слушает", wl: "Пластинка целиком", o: "her", m: ["evening"], size: "m" },
   { id: "e4",  e: "📖", t: "Читаем вслух по странице друг другу", o: "us", m: ["evening"], size: "s" },
@@ -259,13 +260,30 @@ const SEC = [
   { id: "a9", e: "🗓️", t: "Придумать ритуал на месяц и держать его", o: "us", m: ["any"], size: "m", lv: 3 },
   { id: "a10", e: "📷", t: "10 лучших кадров — распечатать и повесить", o: "us", m: ["any"], size: "m" },
 
+  /* ——— ХРИСТИАНСКОЕ ——— */
+  { id: "c1", e: "📖", t: "План чтения Библии на месяц — вдвоём", o: "us", m: ["any"], size: "m" },
+  { id: "c2", e: "🙏", t: "День поста вдвоём, по вашему обычаю", o: "us", m: ["any"], size: "s" },
+  { id: "c3", e: "✍️", t: "Письмо благодарности Богу о вашей истории", o: "us", m: ["any"], size: "m" },
+  { id: "c4", e: "🎁", t: "Пожертвование или помощь от вас двоих", o: "us", m: ["any"], size: "m" },
+  { id: "c5", e: "💬", t: "Разговор о будущем: молимся и обсуждаем семью, дом, служение", wl: "Разговор о будущем", o: "us", m: ["any"], size: "m" },
+
+  /* ——— ВОПРОСЫ (режим «Разговор») ——— */
+  { id: "q1", e: "🕊️", t: "О вере", o: "us", m: ["talk"], size: "m", k: "q", cat: "faith" },
+  { id: "q2", e: "📜", t: "О пути", o: "us", m: ["talk"], size: "m", k: "q", cat: "story" },
+  { id: "q3", e: "💛", t: "О нас", o: "us", m: ["talk"], size: "m", k: "q", cat: "us" },
+  { id: "q4", e: "🧭", t: "О будущем", o: "us", m: ["talk"], size: "m", k: "q", cat: "future" },
+  { id: "q5", e: "🤍", t: "О прощении", o: "us", m: ["talk"], size: "m", k: "q", cat: "forgive" },
+  { id: "q6", e: "⛪", t: "О церкви и деньгах", o: "us", m: ["talk"], size: "m", k: "q", cat: "church" },
+  { id: "q7", e: "😊", t: "Лёгкие", o: "us", m: ["talk"], size: "m", k: "q", cat: "warm" },
+
   /* ——— МЕХАНИКИ ——— */
   { id: "x1", e: "🃏", t: "Джокер: придумай свой сектор", wl: "Джокер", o: "us", m: ALL_M, size: "s", k: "joker",    w0: 0.45 },
   { id: "x2", e: "✌️", t: "Двойной ход: крути ещё", wl: "Двойной ход", o: "us", m: ["evening", "any"], size: "s", k: "double", w0: 0.38 },
   { id: "x3", e: "🔄", t: "Обмен ходом: отдай спин партнёру", wl: "Обмен ходом", o: "us", m: ["evening", "any"], size: "s", k: "swap", w0: 0.38 },
   { id: "x4", e: "🎲", t: "«Не согласен»: перекрут с удвоением", wl: "Не согласен", o: "us", m: ALL_M, size: "s", k: "risk",   w0: 0.45 },
   { id: "x5", e: "✉️", t: "Конверт: желание вслепую", wl: "Конверт", o: "us", m: ALL_M, size: "s", k: "envelope",  w0: 0.55 },
-  { id: "x6", e: "🧹", t: "Пенальти: лёгкое штрафное задание", wl: "Пенальти", o: "us", m: ALL_M, size: "s", k: "penalty", w0: 0.40 }
+  { id: "x6", e: "🧹", t: "Пенальти: лёгкое штрафное задание", wl: "Пенальти", o: "us", m: ALL_M, size: "s", k: "penalty", w0: 0.40 },
+  { id: "x7", e: "🎴", t: "Вопрос друг другу", wl: "Вопрос", o: "us", m: ALL_M, size: "s", k: "q", cat: "random", w0: 0.6 }
 ];
 
 const ADULT = [
@@ -274,11 +292,93 @@ const ADULT = [
   { id: "p3", e: "💃", t: "Медленный танец под одну песню",                            o: "us", m: ["adult"], size: "s", lv: 1, adult: true },
   { id: "p4", e: "🤲", t: "Массаж плеч 10 минут, без слов",                            o: "us", m: ["adult"], size: "s", lv: 1, adult: true },
   { id: "p5", e: "🕯️", t: "Массаж 20 минут при свечах",                               o: "us", m: ["adult"], size: "m", lv: 2, adult: true },
-  { id: "p6", e: "🛁", t: "Ванна вдвоём",                                              o: "us", m: ["adult"], size: "m", lv: 2, adult: true },
+  { id: "p6", e: "🛁", t: "Ванна вдвоём",                                              o: "us", m: ["adult"], size: "m", lv: 2, adult: true, home: true },
   { id: "p7", e: "🤍", t: "10 минут только объятия. Без разговоров",                   o: "us", m: ["adult"], size: "s", lv: 2, adult: true },
   { id: "p8", e: "🌙", t: "Вечер без спешки. Только вы двое",                          o: "us", m: ["adult"], size: "m", lv: 3, adult: true },
   { id: "p9", e: "✨", t: "Скажи вслух своё желание — и оно исполняется",              o: "us", m: ["adult"], size: "m", lv: 3, adult: true }
 ];
+
+const Q_LABELS = {
+  faith: "О вере",
+  story: "О пути",
+  us: "О нас",
+  future: "О будущем",
+  forgive: "О прощении",
+  church: "О церкви и деньгах",
+  warm: "Лёгкие"
+};
+
+const QUESTIONS = {
+  faith: [
+    "Когда ты в последний раз чувствовал, что Бог говорит с тобой?",
+    "Что в твоей молитвенной жизни даётся тяжелее всего?",
+    "Какой стих держит тебя последние месяцы?",
+    "В чём тебе сейчас труднее всего доверять Богу?",
+    "Что для тебя значит «жить по вере» в обычный вторник?",
+    "Какая библейская история сейчас про тебя?",
+    "Что ты делаешь, когда молитва не приносит облегчения?",
+    "Как ты понимаешь Божью волю, когда она не совпадает с твоей?"
+  ],
+  story: [
+    "Какой момент стал переломным в твоей вере?",
+    "Кто был человеком, через которого Бог привёл тебя к Себе?",
+    "О какой молитве ты до сих пор вспоминаешь с удивлением?",
+    "Что ты узнал о Боге в самые тяжёлые месяцы своей жизни?",
+    "Каким ты был до встречи с Богом — и что изменилось?",
+    "Что тебе говорили о Боге в детстве, и что из этого оказалось правдой?",
+    "Какой свой поступок тебе до сих пор стыдно вспоминать — и что ты понял потом?",
+    "Что тебя держит в вере, когда всё идёт не так?"
+  ],
+  us: [
+    "Что в наших отношениях помогает тебе быть ближе к Богу?",
+    "Что я делаю такого, от чего ты чувствуешь себя любимым?",
+    "О чём ты хочешь, чтобы мы молились вместе?",
+    "Где тебе нужно моё прощение?",
+    "Что ты боишься мне сказать, но хотел бы?",
+    "Когда ты в последний раз чувствовал, что я тебя по-настоящему слышу?",
+    "Что для тебя самое трудное в наших отношениях?",
+    "Какая наша общая история — твоя любимая?",
+    "Что ты хочешь, чтобы я знал о тебе, но никак не скажешь?",
+    "В какой момент ты понял, что любишь меня?",
+    "Что тебе нужно от меня, когда тебе плохо?",
+    "Какое моё качество тебе помогает, а какое мешает?"
+  ],
+  future: [
+    "Как ты представляешь нашу семью через пять лет — с Богом в центре?",
+    "Какое служение ты чувствуешь своим призванием?",
+    "Что нам стоит решить до того, как мы начнём жить вместе?",
+    "О чём ты молишься для нас?",
+    "Чего ты боишься в нашем будущем?",
+    "Каким отцом или матерью ты хочешь быть?",
+    "Что ты хочешь успеть сделать вместе со мной?"
+  ],
+  forgive: [
+    "Что тебе труднее: просить прощения или прощать?",
+    "Что в наших ссорах задевает тебя сильнее всего?",
+    "Какая обида из прошлого ещё тебя держит?",
+    "Как мне вести себя в ссоре, чтобы тебе было легче?",
+    "Что ты не можешь мне простить до сих пор?",
+    "Как ты понимаешь «прощать семьдесят раз по семьдесят»?"
+  ],
+  church: [
+    "Что тебе нравится в нашей церкви, а что не даёт покоя?",
+    "Куда Бог зовёт нас как пару служить?",
+    "Что для тебя значит доверять Богу в деньгах?",
+    "Кому из церкви мы могли бы помочь прямо сейчас?",
+    "Десятина для тебя — обязанность или радость?",
+    "Что бы ты изменил в нашей церковной жизни, если бы мог?"
+  ],
+  warm: [
+    "Какой псалом у тебя «аварийный»?",
+    "Из какой библейской истории ты узнаёшь себя больше всего?",
+    "Какая песня описывает нас лучше всего?",
+    "Что бы ты сделал, если бы у нас был свободный день и немного денег?",
+    "Какое моё качество тебя смешит?",
+    "Что ты загадал бы, если бы Бог сказал «проси»?",
+    "Какое твоё самое счастливое воспоминание обо мне?",
+    "Что тебе нравится во мне, о чём я не знаю?"
+  ]
+};
 
 const LEGEND = { id: "legend", e: "⭐", t: "Легендарный сектор: любое желание в течение месяца", o: "us", m: ALL_M, size: "b", k: "legend" };
 
@@ -312,6 +412,8 @@ const DEFAULTS = {
   adultXp: 0,
   weights: {},
   recent: [],
+  homeOn: false,
+  qSeen: [],
   custom: [],
   envelopes: { me: [], her: [] },
   opened: [],
@@ -426,6 +528,7 @@ function poolFor(mode) {
   const alv = adultLevel();
   return allSectors().filter(s => {
     if (s.k === "legend") return false;
+    if (s.home && !S.homeOn) return false;
     if (mode === "adult") return !!s.adult && alv >= (s.lv || 1);
     if (s.adult) return false;
     if (!s.m || s.m.indexOf(mode) === -1) return false;
@@ -799,7 +902,44 @@ function handleMechanic(s) {
     return;
   }
   if (s.k === "envelope") return openEnvelopes(true);
+  if (s.k === "q") return showQuestion(s.cat);
   if (s.k === "legend") return openLegend();
+}
+
+/* ============ вопросы ============ */
+function questionPool(cat) {
+  if (cat === "random" || !QUESTIONS[cat]) {
+    const all = [];
+    Object.keys(QUESTIONS).forEach(function (k) {
+      QUESTIONS[k].forEach(function (q, i) { all.push({ id: k + ":" + i, t: q, cat: k }); });
+    });
+    return all;
+  }
+  return QUESTIONS[cat].map(function (q, i) { return { id: cat + ":" + i, t: q, cat: cat }; });
+}
+
+function nextQuestion(cat) {
+  const pool = questionPool(cat);
+  const seen = Array.isArray(S.qSeen) ? S.qSeen : [];
+  let cand = pool.filter(function (q) { return seen.indexOf(q.id) === -1; });
+  if (!cand.length) { cand = pool; seen.length = 0; }
+  const pick = cand[rnd(cand.length)];
+  S.qSeen = [pick.id].concat(seen).slice(0, 14);
+  save();
+  return pick;
+}
+
+function showQuestion(cat) {
+  const q = nextQuestion(cat);
+  const label = Q_LABELS[q.cat] || Q_LABELS[cat] || "Вопрос";
+  openModal(
+    '<div class="m-emoji">🎴</div>' +
+    '<div class="m-kicker">Вопрос · ' + esc(label) + '</div>' +
+    '<div class="m-title">«' + esc(q.t) + '»</div>' +
+    '<p class="note">Отвечаем вслух. Сначала один, потом второй — на этот же вопрос.</p>' +
+    '<button class="btn gold" data-act="qNext" data-cat="' + esc(cat) + '">Другой вопрос</button>' +
+    '<button class="btn ghost" data-act="close">Ответили</button>'
+  );
 }
 
 function openLegend() {
@@ -1001,6 +1141,8 @@ function openInfo() {
     '<p class="note">Пишете желания тайно, тянете наугад. Работает, даже если вы в разных городах.</p>' +
     '<h3>5. Стоп-слово</h3>' +
     '<p class="note">Любой может сказать «стоп» — задание отменяется без объяснений и обид. Это не отказ от игры, это её правило.</p>' +
+    '<h3>6. Карточки</h3>' +
+    '<p class="note">Режим «Разговор» — не задания, а вопросы. Отвечаем вслух, по очереди, не торопясь. Вопрос не повторится, пока не пройдёт вся колода.</p>' +
     '<div style="height:6px"></div>' +
     '<button class="btn gold" data-act="close">Понятно</button>'
   );
@@ -1041,6 +1183,10 @@ function openSettings() {
     '<div class="row"><div class="grow"><div class="t1">Только для нас · ' + esc(adultState) + '</div><div class="t2">Когда включён — кнопка в строке режимов. Уровни: флирт → ближе → ещё ближе</div></div>' +
     '<button class="switch' + (S.adultOn ? " on" : "") + '" id="setAdult" aria-label="Приватный контур"></button></div>' +
     '<div class="hint">Сейчас открыт уровень ' + adultLevel() + " из 3. Второй откроется на " + ADULT_XP[1] + " XP контура.</div>" +
+
+    '<h3>Домашние задания</h3>' +
+    '<div class="row"><div class="grow"><div class="t1">Совместный быт · ' + (S.homeOn ? "включён" : "на паузе") + '</div><div class="t2">Кофе в постель, завтрак и вечер без телефонов, ванна. Вернуть в колесо — одним касанием</div></div>' +
+    '<button class="switch' + (S.homeOn ? " on" : "") + '" id="setHome" aria-label="Домашние задания"></button></div>' +
 
     '<h3>Синхронизация</h3>' +
     (syncOn()
@@ -1568,6 +1714,7 @@ document.addEventListener("click", function (ev) {
     case "syncNow": syncNow(); break;
     case "syncOff": disconnectSync(); break;
     case "syncConnect": doConnect(); break;
+    case "qNext": showQuestion(t.dataset.cat); break;
     case "syncCancel":
       clearPairHash();
       closeModal();
@@ -1599,6 +1746,16 @@ document.addEventListener("click", function (ev) {
     ev.target.classList.toggle("on", S.sound);
   }
   if (ev.target && ev.target.id === "setAdult") toggleAdult();
+  if (ev.target && ev.target.id === "setHome") {
+    S.homeOn = !S.homeOn;
+    save();
+    refreshHud();
+    layout();
+    render();
+    ev.target.classList.toggle("on", S.homeOn);
+    const t1 = ev.target.parentNode.querySelector(".t1");
+    if (t1) t1.textContent = "Совместный быт · " + (S.homeOn ? "включён" : "на паузе");
+  }
 });
 document.addEventListener("keydown", function (ev) {
   if (ev.key === "Escape") closeModal();
