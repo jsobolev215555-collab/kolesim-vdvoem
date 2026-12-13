@@ -147,6 +147,7 @@ label.f{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text
       <div class="brand-sub" id="greet">Женя × Малинка</div>
     </div>
     <div class="top-actions">
+      <button class="icon-btn" id="infoBtn" aria-label="Правила" title="Правила">📖</button>
       <button class="icon-btn" id="privateBtn" aria-label="Приватный контур" title="Приватный контур">🔥</button>
       <button class="icon-btn" id="soundBtn" aria-label="Звук">🔊</button>
       <button class="icon-btn" id="settingsBtn" aria-label="Настройки">⚙️</button>
@@ -171,7 +172,7 @@ label.f{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text
     <button class="act" id="pathBtn"><span class="ico">🧭</span><span>Наш путь</span></button>
     <button class="act" id="envBtn"><span class="ico">✉️</span><span>Конверты</span><b id="envCount" hidden>0</b></button>
     <button class="act" id="journalBtn"><span class="ico">📖</span><span>Дневник</span></button>
-    <button class="act" id="infoBtn"><span class="ico">💛</span><span>Правила</span></button>
+    <button class="act" id="datesBtn" hidden><span class="ico">💛</span><span>Свидания</span></button>
   </div>
 
   <p class="foot">Всё хранится только на этом телефоне.<br>Стоп-слово есть всегда: сказал — и ход отменён, без обид.</p>
@@ -195,8 +196,7 @@ const MODES = [
   { id: "day",     label: "В дорогу",   icon: "🚗" },
   { id: "dacha",   label: "За городом", icon: "🏕️" },
   { id: "any",     label: "Всё вместе", icon: "🎲" },
-  { id: "talk",    label: "Разговор",   icon: "🎴" },
-  { id: "dates",   label: "Свидания",   icon: "💛", personal: true }
+  { id: "talk",    label: "Разговор",   icon: "🎴" }
 ];
 
 const ALL_M = ["daily", "day", "dacha", "any"];
@@ -1805,6 +1805,7 @@ function openJournal() {
 function modeName(id) {
   const m = MODES.filter(x => x.id === id)[0];
   if (id === "adult") return "Приватное";
+  if (id === "dates") return "Свидания";
   return m ? m.label : "Сейчас";
 }
 
@@ -2400,10 +2401,7 @@ function toggleAdult() {
 /* ============ modes UI ============ */
 function renderModes() {
   const box = $("#modes");
-  const items = MODES.filter(function (m) {
-    if (m.id === "dates") return S.owner === "me" || !!S.datesOn;
-    return true;
-  });
+  const items = MODES.slice();
   if (S.adultOn) items.push({ id: "adult", label: "Только для нас", icon: "🔥", adult: true });
   box.innerHTML = items.map(function (m) {
     const on = S.mode === m.id ? " on" : "";
@@ -2411,6 +2409,9 @@ function renderModes() {
     return '<button class="chip' + on + ad + '" data-mode="' + m.id + '">' + m.icon + " " + esc(m.label) + "</button>";
   }).join("");
 
+  const dbtn = $("#datesBtn");
+  if (dbtn) dbtn.hidden = !(S.owner === "me" || !!S.datesOn);
+  if (dbtn) dbtn.classList.toggle("on", S.mode === "dates");
   const dbar = $("#dateBar");
   if (dbar) {
     const showBar = S.mode === "dates" && S.owner === "me";
@@ -2565,6 +2566,14 @@ $("#journalBtn").addEventListener("click", openJournal);
 $("#pathBtn").addEventListener("click", openPath);
 $("#envBtn").addEventListener("click", function () { openEnvelopes(false); });
 $("#infoBtn").addEventListener("click", openInfo);
+$("#datesBtn").addEventListener("click", function () {
+  S.mode = S.mode === "dates" ? "daily" : "dates";
+  save();
+  renderModes();
+  layout();
+  render();
+  refreshHud();
+});
 $("#soundBtn").addEventListener("click", function () {
   S.sound = !S.sound;
   save();
