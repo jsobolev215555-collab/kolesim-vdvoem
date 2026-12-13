@@ -1625,6 +1625,7 @@ function openSettings() {
     '<input id="setHer" value="' + esc(S.names.her) + '" maxlength="24" placeholder="Её имя">' +
     '<div style="height:8px"></div>' +
     '<input id="setNick" value="' + esc(S.names.nick) + '" maxlength="24" placeholder="Как ты её зовёшь">' +
+    '<div class="hint">Имена общие: поменяете — обновится у обоих.</div>' +
     '<div class="hint">Чей это телефон — от этого зависит, в чей конверт пишутся желания.</div>' +
     '<div class="b-row" style="margin-top:8px">' +
       '<button class="btn ' + (S.owner === "me" ? "gold" : "ghost") + '" data-owner="me" style="font-size:13px">Телефон ' + esc(S.names.me) + "</button>" +
@@ -1680,12 +1681,8 @@ function saveSettings() {
   if (me && me.value.trim()) S.names.me = me.value.trim();
   if (her && her.value.trim()) S.names.her = her.value.trim();
   if (nick && nick.value.trim()) S.names.nick = nick.value.trim();
-  if (oldMe !== S.names.me || oldHer !== S.names.her) {
-    S.wishes.forEach(function (w) {
-      if (w.who === oldMe) w.who = S.names.me;
-      else if (w.who === oldHer) w.who = S.names.her;
-    });
-  }
+  if (oldMe !== S.names.me) renamePerson(oldMe, S.names.me);
+  if (oldHer !== S.names.her) renamePerson(oldHer, S.names.her);
   save();
   refreshHud();
   renderModes();
@@ -1756,6 +1753,29 @@ function resetYes() {
   toast("Чистый лист");
 }
 
+function renamePerson(oldName, newName) {
+  if (!oldName || !newName || oldName === newName) return;
+  if (newName === S.names.me || newName === S.names.her) return;
+  S.wishes.forEach(function (w) {
+    if (w.who === oldName) w.who = newName;
+  });
+  if (S.talk && typeof S.talk === "object") {
+    if (Array.isArray(S.talk[oldName])) {
+      S.talk[newName] = (S.talk[newName] || []).concat(S.talk[oldName]);
+      delete S.talk[oldName];
+    }
+  }
+  if (S.decisions && typeof S.decisions === "object") {
+    Object.keys(S.decisions).forEach(function (id) {
+      const d = S.decisions[id];
+      if (d && d.sig && d.sig[oldName]) {
+        d.sig[newName] = true;
+        delete d.sig[oldName];
+      }
+    });
+  }
+}
+
 /* ============ синхронизация ============ */
 const NTFY = "https://ntfy.sh/";
 let pushTimer = null, pullTimer = null, syncBusy = false;
@@ -1820,6 +1840,7 @@ function syncPayload() {
     v: 1,
     r: Date.now(),
     ti: S.title || "",
+    nm: { me: S.names.me, her: S.names.her, nick: S.names.nick },
     tk: S.talk || {},
     dc: S.decisions || {},
     b: S.qBan || {},
@@ -1832,6 +1853,22 @@ function syncPayload() {
 function mergePayload(p) {
   if (!p || !Array.isArray(p.w)) return false;
   let changed = false;
+  if (p.nm && typeof p.nm === "object") {
+    const rMe = String(p.nm.me || "").slice(0, 24).trim();
+    const rHer = String(p.nm.her || "").slice(0, 24).trim();
+    const rNick = String(p.nm.nick || "").slice(0, 24).trim();
+    if (rMe && rMe !== S.names.me && rMe !== S.names.her) {
+      renamePerson(S.names.me, rMe);
+      S.names.me = rMe;
+      changed = true;
+    }
+    if (rHer && rHer !== S.names.her && rHer !== S.names.me) {
+      renamePerson(S.names.her, rHer);
+      S.names.her = rHer;
+      changed = true;
+    }
+    if (rNick && rNick !== S.names.nick) { S.names.nick = rNick; changed = true; }
+  }
   if (typeof p.ti === "string" && p.ti.trim() && p.ti !== S.title) {
     S.title = p.ti.slice(0, 40);
     changed = true;

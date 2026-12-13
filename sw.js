@@ -1,4 +1,4 @@
-const CACHE = "vinil-benzin-v29";
+const CACHE = "vinil-benzin-v30";
 const ASSETS = [
   "./",
   "./index.html",
