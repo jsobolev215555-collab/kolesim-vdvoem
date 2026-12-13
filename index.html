@@ -155,6 +155,7 @@ label.f{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text
 
   <nav class="modes" id="modes"></nav>
   <nav class="modes modes-seasons" id="seasons" hidden></nav>
+  <nav class="modes modes-dates" id="dateBar" hidden></nav>
 
   <section class="stage">
     <div class="wheel-wrap">
@@ -194,7 +195,8 @@ const MODES = [
   { id: "day",     label: "В дорогу",   icon: "🚗" },
   { id: "dacha",   label: "За городом", icon: "🏕️" },
   { id: "any",     label: "Всё вместе", icon: "🎲" },
-  { id: "talk",    label: "Разговор",   icon: "🎴" }
+  { id: "talk",    label: "Разговор",   icon: "🎴" },
+  { id: "dates",   label: "Свидания",   icon: "💛", personal: true }
 ];
 
 const ALL_M = ["daily", "day", "dacha", "any"];
@@ -432,6 +434,12 @@ const SEC = [
 
   /* ——— СЕЗОННОЕ (За городом) ——— */
   { id: "d1", e: "🧖", t: "Баня: попариться и выпить чаю", wl: "Баня", o: "us", m: ["dacha"], size: "m" },
+
+  /* ——— СВИДАНИЯ (приглашение) ——— */
+  { id: "da1", e: "🎁", t: "Свидание-сюрприз: ведёт один, второй не знает куда", wl: "Свидание-сюрприз", o: "us", m: ["dates"], size: "m" },
+  { id: "da2", e: "🗺️", t: "Маршрут по конвертам: на каждом шаге записка", wl: "Маршрут по конвертам", o: "us", m: ["dates"], size: "m" },
+  { id: "da3", e: "🕯️", t: "Вечер, который придумал только один", wl: "Вечер одного", o: "us", m: ["dates"], size: "m" },
+  { id: "da4", e: "📵", t: "Два часа без «куда мы?» — просто идём рядом", wl: "Два часа без вопросов", o: "us", m: ["dates"], size: "s" },
   { id: "d2", e: "⛷️", t: "Лыжи по целине до леса", wl: "Лыжи по целине", o: "us", m: ["dacha"], size: "m", core: true, sa: ["winter"] },
   { id: "d3", e: "🍲", t: "Печка и какао после улицы", wl: "Печка и какао", o: "us", m: ["dacha"], size: "s", core: true, sa: ["winter"] },
   { id: "d4", e: "⛄", t: "Слепить снеговика и снять его", wl: "Снеговик", o: "us", m: ["dacha"], size: "s", sa: ["winter"] },
@@ -732,6 +740,7 @@ const DEFAULTS = {
   decisions: {},
   qBan: {},
   season: "auto",
+  datesOn: false,
   tod: "auto",
   secretSeen: {},
   lastVariant: {},
@@ -1611,6 +1620,30 @@ function stageById(id) {
   return STAGES.filter(function (s) { return s.id === id; })[0];
 }
 
+function inviteDates() {
+  S.datesOn = true;
+  save();
+  pushSoon();
+  renderModes();
+  toast("Приглашение открыто на её телефоне");
+  const msg = "У меня для тебя свидание 💛 Открой «Колесим вдвоём» — там новая вкладка.";
+  if (navigator.share) {
+    navigator.share({ text: msg, url: location.origin + location.pathname }).catch(function () {});
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(msg + " " + location.origin + location.pathname).then(function () {
+      toast("Текст приглашения скопирован");
+    }).catch(function () {});
+  }
+}
+
+function hideDates() {
+  S.datesOn = false;
+  save();
+  pushSoon();
+  renderModes();
+  toast("Вкладка снова только у тебя");
+}
+
 function openPath() {
   const rows = STAGES.map(function (st, i) {
     const avail = stageAvailable(st);
@@ -2017,6 +2050,7 @@ function syncPayload() {
     v: 1,
     r: Date.now(),
     ti: S.title || "",
+    dO: S.datesOn ? 1 : 0,
     nm: { me: S.names.me, her: S.names.her, nick: S.names.her },
     tk: S.talk || {},
     dc: S.decisions || {},
@@ -2030,6 +2064,10 @@ function syncPayload() {
 function mergePayload(p) {
   if (!p || !Array.isArray(p.w)) return false;
   let changed = false;
+  if (p.dO !== undefined && !!p.dO !== !!S.datesOn) {
+    S.datesOn = !!p.dO;
+    changed = true;
+  }
   if (p.nm && typeof p.nm === "object") {
     const rMe = String(p.nm.me || "").slice(0, 24).trim();
     const rHer = String(p.nm.her || "").slice(0, 24).trim();
@@ -2175,6 +2213,9 @@ async function pullState() {
       save();
       if (changed) {
         refreshHud();
+        renderModes();
+        layout();
+        render();
         if (envelopesOpen) openEnvelopes(false, true);
       }
       updateSyncLabel();
@@ -2326,7 +2367,10 @@ function toggleAdult() {
 /* ============ modes UI ============ */
 function renderModes() {
   const box = $("#modes");
-  const items = MODES.slice();
+  const items = MODES.filter(function (m) {
+    if (m.id === "dates") return S.owner === "me" || !!S.datesOn;
+    return true;
+  });
   if (S.adultOn) items.push({ id: "adult", label: "Только для нас", icon: "🔥", adult: true });
   box.innerHTML = items.map(function (m) {
     const on = S.mode === m.id ? " on" : "";
@@ -2334,6 +2378,16 @@ function renderModes() {
     return '<button class="chip' + on + ad + '" data-mode="' + m.id + '">' + m.icon + " " + esc(m.label) + "</button>";
   }).join("");
 
+  const dbar = $("#dateBar");
+  if (dbar) {
+    const showBar = S.mode === "dates" && S.owner === "me";
+    dbar.hidden = !showBar;
+    if (showBar) {
+      dbar.innerHTML = S.datesOn
+        ? '<button class="chip season on" data-act="datesHide">📨 Приглашение отправлено · скрыть</button>'
+        : '<button class="chip season" data-act="datesInvite">📨 Отправить приглашение</button>';
+    }
+  }
   const sbox = $("#seasons");
   if (sbox) {
     const hasSeasonal = allSectors().some(function (x) {
@@ -2457,6 +2511,8 @@ document.addEventListener("click", function (ev) {
     case "qDone": qDone(t.dataset.id); break;
     case "qBan": banQuestion(t.dataset.id, t.dataset.cat); break;
     case "qShare": shareQuestion(t.dataset.q); break;
+    case "datesInvite": inviteDates(); break;
+    case "datesHide": hideDates(); break;
     case "stageOpen": openStageDetail(parseInt(t.dataset.i, 10)); break;
     case "stageQs": setMode("talk"); closeModal(); break;
     case "pathBack": openPath(); break;
