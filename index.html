@@ -46,6 +46,9 @@ button{font-family:inherit}
 .icon-btn.on{background:#FFE2D6;border-color:#F2B69E;box-shadow:0 0 0 3px rgba(242,182,158,.35)}
 .modes{display:flex;gap:8px;overflow-x:auto;padding:15px 2px 4px;margin:0 -2px;scrollbar-width:none}
 .modes::-webkit-scrollbar{display:none}
+.modes-seasons{padding-top:0;padding-bottom:2px}
+.chip.season{font-size:12.5px;padding:7px 11px;opacity:.85}
+.chip.season.on{opacity:1}
 .chip{flex:0 0 auto;border:1px solid var(--line);background:rgba(255,255,255,.75);border-radius:999px;padding:9px 14px;font-size:13.5px;font-weight:600;color:var(--ink2);cursor:pointer;display:flex;gap:6px;align-items:center;transition:all .18s}
 .chip.on{background:var(--ink);color:#FFF6E0;border-color:var(--ink)}
 .chip.adult.on{background:#8A2E2E;border-color:#8A2E2E;color:#FFE9D6}
@@ -151,6 +154,7 @@ label.f{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text
   </header>
 
   <nav class="modes" id="modes"></nav>
+  <nav class="modes modes-seasons" id="seasons" hidden></nav>
 
   <section class="stage">
     <div class="wheel-wrap">
@@ -195,6 +199,48 @@ const MODES = [
 ];
 
 const ALL_M = ["morning", "evening", "day", "dacha", "any"];
+
+const SEASONS = [
+  { id: "auto",   label: "Авто",  icon: "🔄" },
+  { id: "spring", label: "Весна", icon: "🌱" },
+  { id: "summer", label: "Лето",  icon: "☀️" },
+  { id: "autumn", label: "Осень", icon: "🍂" },
+  { id: "winter", label: "Зима",  icon: "❄️" }
+];
+
+let seasonalCache = { key: null, ids: [] };
+
+function dayNumber() {
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
+function dailySeasonal() {
+  const season = currentSeason();
+  const key = dayNumber() + ":" + season;
+  if (seasonalCache.key === key) return seasonalCache.ids;
+  const extras = SEC.filter(function (x) { return x.sa && x.sa.indexOf(season) !== -1 && !x.core; });
+  let seed = 1;
+  for (let i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) % 2147483647;
+  const arr = extras.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    const j = Math.floor((seed / 2147483648) * (i + 1));
+    const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  }
+  const ids = arr.slice(0, 3).map(function (x) { return x.id; });
+  seasonalCache = { key: key, ids: ids };
+  return ids;
+}
+
+function currentSeason() {
+  if (S.season && S.season !== "auto") return S.season;
+  const m = new Date().getMonth();
+  if (m >= 2 && m <= 4) return "spring";
+  if (m >= 5 && m <= 7) return "summer";
+  if (m >= 8 && m <= 10) return "autumn";
+  return "winter";
+}
 const OWNER = {
   her: { label: "Мир Алины", cls: "her" },
   him: { label: "Мир Жени",  cls: "him" },
@@ -340,7 +386,41 @@ const SEC = [
   { id: "r12", e: "🌿", t: "Собрать травы или ягоды и сделать что-то простое", wl: "Травы и ягоды", o: "us", m: ["dacha"], size: "m" },
   { id: "r13", e: "🍳", t: "Приготовить на огне настоящее блюдо, а не сосиски", wl: "Блюдо на огне", o: "us", m: ["dacha"], size: "m" },
   { id: "r14", e: "☁️", t: "Час ничего не делать: лежать и смотреть на небо", wl: "Час на небо", o: "us", m: ["dacha"], size: "s" },
-  { id: "r15", e: "👋", t: "Позвать гостей — друзей или родных — на день", wl: "Гости на день", o: "us", m: ["dacha"], size: "m" }
+  { id: "r15", e: "👋", t: "Позвать гостей — друзей или родных — на день", wl: "Гости на день", o: "us", m: ["dacha"], size: "m" },
+
+  /* ——— СЕЗОННОЕ (В дорогу) ——— */
+  { id: "z1", core: true, e: "❄️", t: "Каток под открытым небом и горячий чай после", wl: "Каток и чай", o: "us", m: ["day"], size: "m", sa: ["winter"] },
+  { id: "z2", e: "🎄", t: "Зимняя ярмарка или городская ёлка", wl: "Зимняя ярмарка", o: "us", m: ["day"], size: "m", sa: ["winter"] },
+  { id: "z3", core: true, e: "🌱", t: "Первая прогулка, где уже пахнет весной", wl: "Первая весенняя прогулка", o: "us", m: ["day"], size: "s", sa: ["spring"] },
+  { id: "z4", e: "☔", t: "Переждать дождь в кофейне и никуда не спешить", wl: "Дождь в кофейне", o: "us", m: ["day"], size: "s", sa: ["spring"] },
+  { id: "z5", core: true, e: "🌅", t: "Встретить рассвет на набережной", wl: "Рассвет на набережной", o: "us", m: ["day"], size: "m", sa: ["summer"] },
+  { id: "z6", e: "🚲", t: "Взять велики на день и уехать к воде", wl: "Велики к воде", o: "us", m: ["day"], size: "m", sa: ["summer"] },
+  { id: "z7", core: true, e: "🍂", t: "Парк в золоте: собрать букет и снять его", wl: "Парк в золоте", o: "us", m: ["day"], size: "m", sa: ["autumn"] },
+  { id: "z8", core: true, e: "☕", t: "Термос и плед в парке, пока не стемнело", wl: "Термос и плед", o: "us", m: ["day"], size: "s", sa: ["autumn"] },
+  { id: "z9", e: "⛷️", t: "Прокатиться на лыжах или санках, пока лежит снег", wl: "Лыжи или санки", o: "us", m: ["day"], size: "m", sa: ["winter"] },
+  { id: "z10", e: "🍲", t: "Согреться в пельменной после мороза", wl: "Пельменная", o: "us", m: ["day"], size: "s", sa: ["winter"] },
+  { id: "z11", core: true, e: "✨", t: "Пройти по гирляндам в центре вечером", wl: "Гирлянды", o: "us", m: ["day"], size: "s", sa: ["winter"] },
+  { id: "z12", core: true, e: "🌷", t: "Найти первые цветы и подарить", wl: "Первые цветы", o: "us", m: ["day"], size: "s", sa: ["spring"] },
+  { id: "z13", e: "🧺", t: "Пикник на первой траве, если сухо", wl: "Первый пикник", o: "us", m: ["day"], size: "m", sa: ["spring"] },
+  { id: "z14", e: "🎨", t: "Музей в слякотный день", wl: "Музей в слякоть", o: "us", m: ["day"], size: "s", sa: ["spring"] },
+  { id: "z15", core: true, e: "🍦", t: "Мороженое на набережной", wl: "Мороженое", o: "us", m: ["day"], size: "s", sa: ["summer"] },
+  { id: "z16", e: "🏊", t: "Искупаться там, где ещё не были", wl: "Новое место для купания", o: "us", m: ["day"], size: "m", sa: ["summer"] },
+  { id: "z17", e: "🌃", t: "Ночная прогулка по городу", wl: "Ночной город", o: "us", m: ["day"], size: "m", sa: ["summer"] },
+  { id: "z18", e: "🍁", t: "Собрать гербарий из листьев и засушить", wl: "Гербарий", o: "us", m: ["day"], size: "s", sa: ["autumn"] },
+  { id: "z19", e: "🍲", t: "Сварить первое осеннее: тыквенный суп или какао", wl: "Первое осеннее", o: "us", m: ["day"], size: "s", sa: ["autumn"] },
+  { id: "z20", e: "🚂", t: "Уехать в город, где осень красивее", wl: "Город с красивой осенью", o: "us", m: ["day"], size: "m", sa: ["autumn"] },
+  { id: "z21", e: "⛄", t: "Слепить что-нибудь из снега и сфотографировать", wl: "Снежная фигура", o: "us", m: ["day"], size: "s", sa: ["winter"] },
+  { id: "z22", e: "🪟", t: "Смотреть на снег из тёплого кафе", wl: "Снег из окна", o: "us", m: ["day"], size: "s", sa: ["winter"] },
+  { id: "z23", e: "🎬", t: "Зимний киносеанс — дома или в зале", wl: "Зимний киносеанс", o: "us", m: ["day"], size: "s", sa: ["winter"] },
+  { id: "z24", e: "🌦️", t: "Прогулка под первым тёплым дождём", wl: "Тёплый дождь", o: "us", m: ["day"], size: "s", sa: ["spring"] },
+  { id: "z25", e: "🚲", t: "Достать велосипед и проверить, что он жив", wl: "Велосипед после зимы", o: "us", m: ["day"], size: "s", sa: ["spring"] },
+  { id: "z26", e: "🌿", t: "Найти место, где всё зазеленело раньше всех", wl: "Где уже зелено", o: "us", m: ["day"], size: "s", sa: ["spring"] },
+  { id: "z27", e: "🎪", t: "Фестиваль или концерт под открытым небом", wl: "Фестиваль на воздухе", o: "us", m: ["day"], size: "m", sa: ["summer"] },
+  { id: "z28", e: "🥤", t: "День без плана, но у воды", wl: "День у воды", o: "us", m: ["day"], size: "s", sa: ["summer"] },
+  { id: "z29", e: "🌇", t: "Закат на крыше или высоком месте", wl: "Закат на высоте", o: "us", m: ["day"], size: "m", sa: ["summer"] },
+  { id: "z30", e: "🎭", t: "Театр или кино в дождливый вечер", wl: "Дождливый вечер в театре", o: "us", m: ["day"], size: "s", sa: ["autumn"] },
+  { id: "z31", e: "🍄", t: "Лесная прогулка — за грибами или просто за воздухом", wl: "Лесная прогулка", o: "us", m: ["day"], size: "m", sa: ["autumn"] },
+  { id: "z32", e: "📖", t: "Кафе с книгой, пока идёт дождь", wl: "Книга в кафе", o: "us", m: ["day"], size: "s", sa: ["autumn"] }
 ];
 
 const ADULT = [
@@ -629,6 +709,7 @@ const DEFAULTS = {
   talk: {},
   decisions: {},
   qBan: {},
+  season: "auto",
   secretSeen: {},
   lastVariant: {},
   custom: [],
@@ -761,6 +842,10 @@ function poolFor(mode) {
   return allSectors().filter(s => {
     if (s.k === "legend") return false;
     if (s.home && !S.homeOn) return false;
+    if (s.sa) {
+      if (s.sa.indexOf(currentSeason()) === -1) return false;
+      if (!s.core && dailySeasonal().indexOf(s.id) === -1) return false;
+    }
     if (s.k === "secret" && !S.secretsOn) return false;
     if (s.tier === 3 && !stageComplete(STAGES[3])) return false;
     if (s.k === "q" && s.m && s.m.indexOf("talk") !== -1 && openStageCats().indexOf(s.cat) === -1) return false;
@@ -2173,6 +2258,20 @@ function renderModes() {
     const ad = m.adult ? " adult" : "";
     return '<button class="chip' + on + ad + '" data-mode="' + m.id + '">' + m.icon + " " + esc(m.label) + "</button>";
   }).join("");
+
+  const sbox = $("#seasons");
+  if (sbox) {
+    const hasSeasonal = allSectors().some(function (x) {
+      return x.sa && !x.adult && x.m && x.m.indexOf(S.mode) !== -1;
+    });
+    sbox.hidden = !hasSeasonal;
+    if (hasSeasonal) {
+      sbox.innerHTML = SEASONS.map(function (x) {
+        const on = (S.season || "auto") === x.id ? " on" : "";
+        return '<button class="chip season' + on + '" data-season="' + x.id + '">' + x.icon + " " + esc(x.label) + "</button>";
+      }).join("");
+    }
+  }
 }
 
 function setMode(id) {
@@ -2223,8 +2322,18 @@ function toast(msg) {
 
 /* ============ events ============ */
 document.addEventListener("click", function (ev) {
-  const t = ev.target.closest("[data-act],[data-mode],[data-rate],[data-owner]");
+  const t = ev.target.closest("[data-act],[data-mode],[data-rate],[data-owner],[data-season]");
   if (!t) return;
+
+  if (t.dataset.season) {
+    S.season = t.dataset.season;
+    save();
+    renderModes();
+    layout();
+    render();
+    refreshHud();
+    return;
+  }
 
   if (t.dataset.owner) {
     S.owner = t.dataset.owner === "her" ? "her" : "me";
