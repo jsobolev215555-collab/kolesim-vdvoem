@@ -561,7 +561,11 @@ function levelCeil(lv, table) {
   const T = table || LEVEL_XP;
   return T[Math.min(lv, T.length - 1)] || T[T.length - 1];
 }
-function adultLevel() { return levelOf(S.adultXp, ADULT_XP); }
+function adultLevel() {
+  if (!qTierOpen(2)) return 1;
+  if (!qTierOpen(3)) return 2;
+  return 3;
+}
 
 function refreshHud() {
   $("#appTitle").textContent = S.title || "Винил и бензин";
@@ -1306,7 +1310,7 @@ function openSettings() {
     '<h3>Приватный контур</h3>' +
     '<div class="row"><div class="grow"><div class="t1">Только для нас · ' + esc(adultState) + '</div><div class="t2">Когда включён — кнопка в строке режимов. Уровни: флирт → ближе → ещё ближе</div></div>' +
     '<button class="switch' + (S.adultOn ? " on" : "") + '" id="setAdult" aria-label="Приватный контур"></button></div>' +
-    '<div class="hint">Открыт уровень ' + adultLevel() + " из 3. Он растёт по мере выполненных заданий контура.</div>" +
+    '<div class="hint">Открыт уровень ' + adultLevel() + " из 3. Второй откроется после 8 ответов на вопросы, третий — после ещё 8.</div>" +
 
     '<h3>Домашние задания</h3>' +
     '<div class="row"><div class="grow"><div class="t1">Совместный быт · ' + (S.homeOn ? "включён" : "на паузе") + '</div><div class="t2">Кофе в постель, завтрак и вечер без телефонов, ванна. Вернуть в колесо — одним касанием</div></div>' +
