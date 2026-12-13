@@ -293,7 +293,14 @@ const SEC = [
 
   /* ——— ЛИЧНЫЕ ЗАДАНИЯ ——— */
   { id: "j1", e: "🏫", t: "Покажи школу и двор, где вырос", wl: "Школа и двор", o: "him", m: ["any"], size: "m" },
-  { id: "j2", e: "🧸", t: "История из детства — расскажи так, будто я там был", wl: "История из детства", o: "him", m: ["evening"], size: "m" },
+  { id: "j2", e: "🧸", t: "История из детства — расскажи так, будто я там был", wl: "История из детства", o: "him", m: ["evening"], size: "m",
+    variants: [
+      "История из детства — расскажи так, будто я там был",
+      "Место из детства, где тебе было по-настоящему хорошо",
+      "Что ты любил делать в детстве, о чём сейчас скучаешь",
+      "За что тебе влетало в детстве — и что ты теперь об этом думаешь",
+      "Самый яркий день детства — что это было?"
+    ] },
   { id: "j3", e: "🎚️", t: "Плейлист, который ты слушал до меня", wl: "Плейлист до меня", o: "him", m: ["evening"], size: "s" },
   { id: "j4", e: "📖", t: "История твоей семьи: откуда род, кем работали", wl: "История семьи", o: "him", m: ["evening"], size: "m" },
   { id: "j5", e: "🛠️", t: "Научи меня одному своему делу, не из хобби", wl: "Научи своему делу", o: "him", m: ["any"], size: "m" },
@@ -533,6 +540,7 @@ const DEFAULTS = {
   qSeen: [],
   qDone: [],
   secretSeen: {},
+  lastVariant: {},
   custom: [],
   envelopes: { me: [], her: [] },
   opened: [],
@@ -939,11 +947,23 @@ function ownerTag(o) {
   return '<span class="tag ' + m.cls + '">' + esc(m.label) + "</span>";
 }
 
+function pickText(s) {
+  if (!Array.isArray(s.variants) || s.variants.length < 2) return s.t;
+  if (!S.lastVariant || typeof S.lastVariant !== "object") S.lastVariant = {};
+  const list = s.variants;
+  let idx = rnd(list.length);
+  if (list[idx] === S.lastVariant[s.id]) idx = (idx + 1) % list.length;
+  S.lastVariant[s.id] = list[idx];
+  save();
+  return list[idx];
+}
+
 function showResult(s, opts) {
   opts = opts || {};
   const xpBase = XP_BY_SIZE[s.size] || 20;
   const xp = opts.x2 ? xpBase * 2 : xpBase;
-  current = { sec: s, rated: false, xp: xp };
+  const text = pickText(s);
+  current = { sec: s, text: text, rated: false, xp: xp };
   pendingX2 = false;
 
   const big = s.size === "b";
@@ -952,7 +972,7 @@ function showResult(s, opts) {
   openModal(
     '<div class="m-emoji">' + esc(s.e || "💛") + "</div>" +
     '<div class="m-kicker">Выпало · ' + esc(modeLabel) + "</div>" +
-    '<div class="m-title">' + esc(s.t) + "</div>" +
+    '<div class="m-title">' + esc(text) + "</div>" +
     '<div class="tags">' + ownerTag(s.o) + '<span class="tag">+' + xp + " XP</span>" +
     (big ? '<span class="tag">на выходные</span>' : "") + "</div>" +
     (big ? '<p class="note">Это большой пункт. Не на полчаса — выберите день, когда вам хорошо вместе.</p>' : "") +
@@ -977,7 +997,7 @@ function rate(kind) {
   else S.weights[id] = w;
 
   S.history.unshift({
-    id: id, t: current.sec.t, e: current.sec.e, at: Date.now(),
+    id: id, t: current.text || current.sec.t, e: current.sec.e, at: Date.now(),
     rating: kind, xp: current.xp, mode: S.mode
   });
   if (S.history.length > 120) S.history.length = 120;
