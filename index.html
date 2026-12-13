@@ -311,6 +311,7 @@ const DEFAULTS = {
   xp: 0,
   adultXp: 0,
   weights: {},
+  recent: [],
   custom: [],
   envelopes: { me: [], her: [] },
   opened: [],
@@ -416,7 +417,8 @@ function allSectors() {
 function weightOf(s) {
   const w = S.weights[s.id];
   const base = (w === undefined ? 1 : w);
-  return Math.max(0.28, base) * (s.w0 || 1);
+  const clamped = Math.max(0.5, Math.min(1.8, base));
+  return clamped * (s.w0 || 1);
 }
 function poolFor(mode) {
   if (mode === "adult" && !S.adultOn) return [];
@@ -583,14 +585,38 @@ function currentIndexAtPointer() {
   return -1;
 }
 
-function pickWeighted() {
-  const total = segs.reduce((a, s) => a + s.w, 0);
+function pickFrom(indices) {
+  const total = indices.reduce(function (a, i) { return a + segs[i].w; }, 0) || 1;
   let r = Math.random() * total;
-  for (let i = 0; i < segs.length; i++) {
-    r -= segs[i].w;
-    if (r <= 0) return i;
+  for (let k = 0; k < indices.length; k++) {
+    r -= segs[indices[k]].w;
+    if (r <= 0) return indices[k];
   }
-  return segs.length - 1;
+  return indices[indices.length - 1];
+}
+
+function recentLimit() {
+  const n = segs.length;
+  if (n <= 3) return 0;
+  return Math.max(2, Math.min(5, n - 2));
+}
+
+function pickIndex() {
+  const banned = (S.recent || []).slice(0, recentLimit());
+  const cand = [];
+  for (let i = 0; i < segs.length; i++) {
+    if (banned.indexOf(segs[i].s.id) === -1) cand.push(i);
+  }
+  if (!cand.length) for (let i = 0; i < segs.length; i++) cand.push(i);
+  return pickFrom(cand);
+}
+
+function rememberDraw(id) {
+  if (!id) return;
+  if (!Array.isArray(S.recent)) S.recent = [];
+  S.recent.unshift(id);
+  if (S.recent.length > 8) S.recent.length = 8;
+  save();
 }
 
 function spin() {
@@ -600,7 +626,7 @@ function spin() {
   if (!segs.length) { toast("Здесь пока пусто"); return; }
 
   const legendary = Math.random() < 0.02;
-  const idx = legendary ? -1 : pickWeighted();
+  const idx = legendary ? -1 : pickIndex();
   const seg = legendary ? null : segs[idx];
 
   spinning = true;
@@ -654,6 +680,7 @@ function finishSpin(legendary) {
   const seg = segs[currentIndexAtPointer()] || segs[0];
   if (!seg) return;
   const s = seg.s;
+  rememberDraw(s.id);
   if (s.k) handleMechanic(s);
   else showResult(s, { x2: pendingX2 });
 }
@@ -699,8 +726,8 @@ function rate(kind) {
   current.rated = true;
   const id = current.sec.id;
   const w = S.weights[id] === undefined ? 1 : S.weights[id];
-  if (kind === "fire") S.weights[id] = Math.min(2.6, w + 0.4);
-  else if (kind === "no") S.weights[id] = Math.max(0.3, w * 0.4);
+  if (kind === "fire") S.weights[id] = Math.min(1.8, w + 0.3);
+  else if (kind === "no") S.weights[id] = Math.max(0.5, w * 0.55);
   else S.weights[id] = w;
 
   S.history.unshift({
@@ -961,7 +988,7 @@ function openInfo() {
     '<h3>1. Один спин — одно задание</h3>' +
     '<p class="note">Крутите по очереди. Выпало — делаете. Не подошло — «Не моё», и оно уходит в тень.</p>' +
     '<h3>2. Колесо учится</h3>' +
-    '<p class="note">Оценка 🔥 делает сектор больше и вероятнее, 🚫 — меньше. Через месяц это будет ваше колесо, а не чужое.</p>' +
+    '<p class="note">Оценка 🔥 делает сектор вероятнее, 🚫 — реже. Но одно и то же не повторится пять прокруток подряд — колесо помнит, что уже выпадало.</p>' +
     '<h3>3. Два мира</h3>' +
     '<p class="note">Цвет сектора — чей это мир.</p>' +
     '<div class="dots">' +
