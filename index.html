@@ -62,6 +62,7 @@ canvas#wheel{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0
 .xpbar{flex:1;height:7px;border-radius:999px;background:rgba(43,33,24,.10);overflow:hidden}
 .xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--y1),var(--amber));border-radius:999px;transition:width .5s ease}
 .xpnum{white-space:nowrap;font-variant-numeric:tabular-nums}
+.talk-hint{margin:10px 0 0;text-align:center;font-size:12px;color:var(--ink2);line-height:1.4}
 .actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:12px}
 .act{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 6px 11px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.78);cursor:pointer;color:var(--ink);font-size:11.5px;font-weight:600;letter-spacing:.02em;position:relative;transition:transform .12s,background .2s}
 .act:active{transform:scale(.97)}
@@ -163,6 +164,8 @@ label.f{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text
       <div class="xpnum" id="xpText">0 / 120</div>
     </div>
   </section>
+
+  <div class="talk-hint" id="talkHint" hidden></div>
 
   <div class="actions">
     <button class="act" id="envBtn"><span class="ico">✉️</span><span>Конверты</span><b id="envCount" hidden>0</b></button>
@@ -266,6 +269,10 @@ const SEC = [
   { id: "c3", e: "✍️", t: "Письмо благодарности Богу о вашей истории", o: "us", m: ["any"], size: "m" },
   { id: "c4", e: "🎁", t: "Пожертвование или помощь от вас двоих", o: "us", m: ["any"], size: "m" },
   { id: "c5", e: "💬", t: "Разговор о будущем: молимся и обсуждаем семью, дом, служение", wl: "Разговор о будущем", o: "us", m: ["any"], size: "m" },
+  { id: "c6", e: "👨‍👩‍👧", t: "Познакомь меня со своей семьёй: родители, братья и сёстры", wl: "Познакомь с семьёй", o: "us", m: ["any"], size: "m", tier: 3 },
+  { id: "c7", e: "🕯️", t: "Помолиться вместе за наших родителей", o: "us", m: ["any"], size: "s", tier: 3 },
+  { id: "c8", e: "📜", t: "Спросить у родителей историю их знакомства и записать", wl: "История родителей", o: "us", m: ["any"], size: "m", tier: 3 },
+  { id: "c9", e: "🏠", t: "Обсудить, как мы видим наш дом и границы с роднёй", wl: "Наш дом и границы", o: "us", m: ["any"], size: "m", tier: 3 },
 
   /* ——— ВОПРОСЫ (режим «Разговор») ——— */
   { id: "q1", e: "🕊️", t: "О вере", o: "us", m: ["talk"], size: "m", k: "q", cat: "faith" },
@@ -275,6 +282,8 @@ const SEC = [
   { id: "q5", e: "🤍", t: "О прощении", o: "us", m: ["talk"], size: "m", k: "q", cat: "forgive" },
   { id: "q6", e: "⛪", t: "О церкви и деньгах", o: "us", m: ["talk"], size: "m", k: "q", cat: "church" },
   { id: "q7", e: "😊", t: "Лёгкие", o: "us", m: ["talk"], size: "m", k: "q", cat: "warm" },
+  { id: "q8", e: "👨‍👩‍👧", t: "О семье", o: "us", m: ["talk"], size: "m", k: "q", cat: "family" },
+  { id: "q9", e: "🌑", t: "Глубокое", o: "us", m: ["talk"], size: "m", k: "q", cat: "deep" },
 
   /* ——— МЕХАНИКИ ——— */
   { id: "x1", e: "🃏", t: "Джокер: придумай свой сектор", wl: "Джокер", o: "us", m: ALL_M, size: "s", k: "joker",    w0: 0.45 },
@@ -377,8 +386,73 @@ const QUESTIONS = {
     "Что ты загадал бы, если бы Бог сказал «проси»?",
     "Какое твоё самое счастливое воспоминание обо мне?",
     "Что тебе нравится во мне, о чём я не знаю?"
+  ],
+  family: [
+    "Что для тебя значит «семья» — не словами, а на примере?",
+    "Какая традиция из твоего детства должна перейти в нашу семью?",
+    "Что тебе было труднее всего в отношениях с родителями?",
+    "Как мы будем решать, где проводить праздники — с твоей роднёй или с моей?",
+    "Что ты хочешь, чтобы наши дети узнали о Боге именно от нас?",
+    "Как ты представляешь наше воспитание — строгим или мягким?",
+    "Что тебя ранило в семье и чего ты не хочешь повторять?",
+    "Где для тебя граница в советах родителей?",
+    "Каким ты хочешь видеть наш дом — правила, ритм, тишина?",
+    "Что для тебя значит «хранить семью» в трудные времена?"
+  ],
+  deep: [
+    "Чего ты боишься больше всего — и что делаешь с этим страхом?",
+    "В чём ты сомневаешься до сих пор, но стыдишься сказать?",
+    "Что ты о себе скрываешь от людей?",
+    "Когда ты чувствовал себя одиноким даже рядом с кем-то?",
+    "Что тебе стыдно вспоминать, и как ты с этим живёшь?",
+    "Что тебе нужно от Бога прямо сейчас, но ты об этом не просил?",
+    "В чём ты чувствуешь себя недостаточным?",
+    "Что ты не можешь себе простить?",
+    "О чём ты не говоришь даже в молитве?",
+    "Что бы ты хотел оставить в прошлом, прежде чем мы станем семьёй?"
   ]
 };
+
+const Q_TIER = {
+  warm: 1, us: 1, faith: 1, story: 1,
+  future: 2, forgive: 2, church: 2,
+  family: 3, deep: 3
+};
+
+const TIER_NEED = { 2: 8, 3: 8 };
+
+function qAnsweredIn(tier) {
+  let n = 0;
+  Object.keys(QUESTIONS).forEach(function (cat) {
+    if (Q_TIER[cat] !== tier) return;
+    QUESTIONS[cat].forEach(function (_, i) {
+      if ((S.qDone || []).indexOf(cat + ":" + i) !== -1) n++;
+    });
+  });
+  return n;
+}
+
+function qTierOpen(tier) {
+  if (tier <= 1) return true;
+  return qAnsweredIn(tier - 1) >= TIER_NEED[tier];
+}
+
+function openTierCount() {
+  let n = 1;
+  if (qTierOpen(2)) n = 2;
+  if (qTierOpen(3)) n = 3;
+  return n;
+}
+
+function qNextGoal() {
+  for (let t = 2; t <= 3; t++) {
+    if (!qTierOpen(t)) {
+      const done = qAnsweredIn(t - 1);
+      return { tier: t, done: done, need: TIER_NEED[t], left: Math.max(0, TIER_NEED[t] - done) };
+    }
+  }
+  return null;
+}
 
 const LEGEND = { id: "legend", e: "⭐", t: "Легендарный сектор: любое желание в течение месяца", o: "us", m: ALL_M, size: "b", k: "legend" };
 
@@ -414,6 +488,7 @@ const DEFAULTS = {
   recent: [],
   homeOn: false,
   qSeen: [],
+  qDone: [],
   custom: [],
   envelopes: { me: [], her: [] },
   opened: [],
@@ -505,6 +580,18 @@ function refreshHud() {
     pb.classList.toggle("on", !!S.adultOn);
     pb.title = S.adultOn ? "Приватный контур включён" : "Приватный контур";
   }
+  const th = $("#talkHint");
+  if (th) {
+    if (S.mode === "talk") {
+      const g = qNextGoal();
+      th.hidden = false;
+      th.textContent = g
+        ? "Отвечено " + g.done + " из " + g.need + " · ещё " + g.left + " до новых тем"
+        : "Все темы открыты";
+    } else {
+      th.hidden = true;
+    }
+  }
   document.title = S.title || "Винил и бензин";
   const sealed = S.wishes.filter(function (w) { return w.status === "sealed"; }).length;
   const badge = $("#envCount");
@@ -529,6 +616,8 @@ function poolFor(mode) {
   return allSectors().filter(s => {
     if (s.k === "legend") return false;
     if (s.home && !S.homeOn) return false;
+    if (s.tier && !qTierOpen(s.tier)) return false;
+    if (s.k === "q" && s.m && s.m.indexOf("talk") !== -1 && !qTierOpen(Q_TIER[s.cat] || 1)) return false;
     if (mode === "adult") return !!s.adult && alv >= (s.lv || 1);
     if (s.adult) return false;
     if (!s.m || s.m.indexOf(mode) === -1) return false;
@@ -908,9 +997,10 @@ function handleMechanic(s) {
 
 /* ============ вопросы ============ */
 function questionPool(cat) {
-  if (cat === "random" || !QUESTIONS[cat]) {
+  const openCats = Object.keys(QUESTIONS).filter(function (k) { return qTierOpen(Q_TIER[k] || 1); });
+  if (cat === "random" || !QUESTIONS[cat] || !qTierOpen(Q_TIER[cat] || 1)) {
     const all = [];
-    Object.keys(QUESTIONS).forEach(function (k) {
+    openCats.forEach(function (k) {
       QUESTIONS[k].forEach(function (q, i) { all.push({ id: k + ":" + i, t: q, cat: k }); });
     });
     return all;
@@ -932,14 +1022,44 @@ function nextQuestion(cat) {
 function showQuestion(cat) {
   const q = nextQuestion(cat);
   const label = Q_LABELS[q.cat] || Q_LABELS[cat] || "Вопрос";
+  const g = qNextGoal();
+  const prog = g ? "Отвечено " + g.done + " из " + g.need + " до новых тем" : "Все темы открыты";
   openModal(
     '<div class="m-emoji">🎴</div>' +
     '<div class="m-kicker">Вопрос · ' + esc(label) + '</div>' +
     '<div class="m-title">«' + esc(q.t) + '»</div>' +
     '<p class="note">Отвечаем вслух. Сначала один, потом второй — на этот же вопрос.</p>' +
-    '<button class="btn gold" data-act="qNext" data-cat="' + esc(cat) + '">Другой вопрос</button>' +
-    '<button class="btn ghost" data-act="close">Ответили</button>'
+    '<button class="btn gold" data-act="qDone" data-id="' + esc(q.id) + '">Ответили</button>' +
+    '<button class="btn ghost" data-act="qNext" data-cat="' + esc(cat) + '">Другой вопрос</button>' +
+    '<button class="btn ghost" data-act="close">Позже</button>' +
+    '<div class="hint">' + esc(prog) + '</div>'
   );
+}
+
+function qDone(id) {
+  if (!Array.isArray(S.qDone)) S.qDone = [];
+  if (S.qDone.indexOf(id) !== -1) { closeModal(); toast("Этот вопрос уже отвечен"); return; }
+  const before = openTierCount();
+  S.qDone.push(id);
+  save();
+  refreshHud();
+  pushSoon();
+  const after = openTierCount();
+  if (after > before) {
+    const opened = Object.keys(Q_TIER).filter(function (c) { return Q_TIER[c] === after; }).map(function (c) { return Q_LABELS[c]; });
+    openModal(
+      '<div class="m-emoji">🔓</div>' +
+      '<div class="m-kicker">Новый уровень разговора</div>' +
+      '<div class="m-title">Открылось: ' + esc(opened.join(", ")) + '</div>' +
+      '<p class="note">Эти вопросы теперь на колесе. И в «Всё сразу» появились новые задания про семью.</p>' +
+      '<button class="btn gold" data-act="close">Идём дальше</button>'
+    );
+  } else {
+    closeModal();
+    const g = qNextGoal();
+    toast(g ? ("Записано · ещё " + g.left + " до новых тем") : "Записано · все темы открыты");
+  }
+  if (S.mode === "talk") { layout(); render(); }
 }
 
 function openLegend() {
@@ -1142,7 +1262,9 @@ function openInfo() {
     '<h3>5. Стоп-слово</h3>' +
     '<p class="note">Любой может сказать «стоп» — задание отменяется без объяснений и обид. Это не отказ от игры, это её правило.</p>' +
     '<h3>6. Карточки</h3>' +
-    '<p class="note">Режим «Разговор» — не задания, а вопросы. Отвечаем вслух, по очереди, не торопясь. Вопрос не повторится, пока не пройдёт вся колода.</p>' +
+    '<p class="note">Режим «Разговор» — не задания, а вопросы. Отвечаем вслух, по очереди. Вопрос не повторится, пока не пройдёт вся колода.</p>' +
+    '<h3>7. Разговоры открывают уровни</h3>' +
+    '<p class="note">Вопросы разделены на три уровня. Отвечаете на восемь — открывается следующий: сначала «О будущем», «О прощении» и «О церкви», потом «О семье» и «Глубокое». Вместе с ними в «Всё сразу» появляются задания про семью. Прогресс общий на двух телефонах.</p>' +
     '<div style="height:6px"></div>' +
     '<button class="btn gold" data-act="close">Понятно</button>'
   );
@@ -1357,14 +1479,23 @@ function syncPayload() {
   return {
     v: 1,
     r: Date.now(),
+    q: (S.qDone || []).slice(0, 120),
     w: sealed.concat(opened).map(function (w) {
-      return { i: w.id, t: w.t, a: w.at || 0, h: w.who, o: w.status === "opened" ? 1 : 0, p: w.openedAt || 0 };    })
+      return { i: w.id, t: w.t, a: w.at || 0, h: w.who, o: w.status === "opened" ? 1 : 0, p: w.openedAt || 0 };
+    })
   };
 }
 
 function mergePayload(p) {
   if (!p || !Array.isArray(p.w)) return false;
   let changed = false;
+  if (!Array.isArray(S.qDone)) S.qDone = [];
+  (Array.isArray(p.q) ? p.q : []).forEach(function (id) {
+    if (typeof id === "string" && S.qDone.indexOf(id) === -1) {
+      S.qDone.push(id);
+      changed = true;
+    }
+  });
   const byId = {};
   S.wishes.forEach(function (w) { byId[w.id] = w; });
   p.w.forEach(function (it) {
@@ -1715,6 +1846,7 @@ document.addEventListener("click", function (ev) {
     case "syncOff": disconnectSync(); break;
     case "syncConnect": doConnect(); break;
     case "qNext": showQuestion(t.dataset.cat); break;
+    case "qDone": qDone(t.dataset.id); break;
     case "syncCancel":
       clearPairHash();
       closeModal();
