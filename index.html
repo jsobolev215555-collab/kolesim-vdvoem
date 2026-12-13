@@ -539,11 +539,12 @@ function openStageCats() {
 
 function nextStageGoal() {
   const st = currentStage();
-  const mine = stageDiscussed(st, S.names.me);
-  const theirs = stageDiscussed(st, S.names.her);
+  const mine = stageDiscussed(st, humanName());
+  const theirs = stageDiscussed(st, otherName());
   return {
     stage: st,
     mine: mine, theirs: theirs,
+    theirName: otherName(),
     need: st.need,
     leftMine: Math.max(0, st.need - mine),
     leftTheirs: Math.max(0, st.need - theirs)
@@ -713,7 +714,7 @@ function refreshHud() {
     if (S.mode === "talk") {
       const g = nextStageGoal();
       th.hidden = false;
-      th.textContent = g.stage.title + " · ты " + g.mine + "/" + g.need + " · " + S.names.her + " " + g.theirs + "/" + g.need;
+      th.textContent = g.stage.title + " · ты " + g.mine + "/" + g.need + " · " + g.theirName + " " + g.theirs + "/" + g.need;
     } else {
       th.hidden = true;
     }
@@ -1199,7 +1200,7 @@ function showQuestion(cat, replaced) {
   const q = nextQuestion(cat);
   const label = Q_LABELS[q.cat] || Q_LABELS[cat] || "Вопрос";
   const g = nextStageGoal();
-  const prog = "Стадия «" + g.stage.title + "»: ты " + g.mine + "/" + g.need + ", " + S.names.her + " " + g.theirs + "/" + g.need;
+  const prog = "Стадия «" + g.stage.title + "»: ты " + g.mine + "/" + g.need + ", " + g.theirName + " " + g.theirs + "/" + g.need;
   openModal(
     '<div class="m-emoji">🎴</div>' +
     '<div class="m-kicker">Вопрос · ' + esc(label) + '</div>' +
@@ -1296,7 +1297,7 @@ function qDone(id) {
   } else {
     closeModal();
     const g = nextStageGoal();
-    toast("Записано · ты " + g.mine + "/" + g.need + ", " + S.names.her + " " + g.theirs + "/" + g.need);
+    toast("Записано · ты " + g.mine + "/" + g.need + ", " + g.theirName + " " + g.theirs + "/" + g.need);
   }
   if (S.mode === "talk") { layout(); render(); }
 }
@@ -1473,22 +1474,22 @@ function openStageDetail(i) {
   if (!st) return;
   const avail = stageAvailable(st);
   const done = stageComplete(st);
-  const mine = stageDiscussed(st, S.names.me);
-  const theirs = stageDiscussed(st, S.names.her);
-  const sMine = stageSigned(st, S.names.me);
-  const sTheirs = stageSigned(st, S.names.her);
+  const mine = stageDiscussed(st, humanName());
+  const theirs = stageDiscussed(st, otherName());
+  const sMine = stageSigned(st, humanName());
+  const sTheirs = stageSigned(st, otherName());
   const dec = stageDecision(st);
 
   const body = !avail
     ? '<p class="note">Откроется, когда предыдущая стадия будет пройдена.</p>'
     : '<p class="note">' + esc(st.note) + "</p>" +
       '<div class="row"><div class="grow"><div class="t1">Вопросы</div>' +
-      '<div class="t2">ты ' + mine + "/" + st.need + " · " + esc(S.names.her) + " " + theirs + "/" + st.need + "</div></div></div>" +
+      '<div class="t2">ты ' + mine + "/" + st.need + " · " + esc(otherName()) + " " + theirs + "/" + st.need + "</div></div></div>" +
       (st.decisionOptional
         ? '<div class="row"><div class="grow"><div class="t1">Решение не обязательно</div><div class="t2">Эта стадия закрывается вопросами. Решение можно записать по желанию.</div></div></div>'
         : '<div class="row"><div class="grow"><div class="t1">Решение стадии</div><div class="t2">' + esc(st.decision) + "</div>" +
           ((dec && dec.t) ? '<div class="t2">«' + esc(dec.t) + '»</div>' : "") +
-          '<div class="t2">подписи: ' + (sMine ? "ты" : "—") + " / " + (sTheirs ? esc(S.names.her) : "—") + "</div></div></div>");
+          '<div class="t2">подписи: ' + (sMine ? "ты" : "—") + " / " + (sTheirs ? esc(otherName()) : "—") + "</div></div></div>");
 
   openModal(
     '<div class="m-emoji">' + (done ? "✅" : avail ? "🧭" : "🔒") + "</div>" +
