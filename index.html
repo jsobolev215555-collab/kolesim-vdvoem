@@ -63,7 +63,7 @@ canvas#wheel{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0
 .xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--y1),var(--amber));border-radius:999px;transition:width .5s ease}
 .xpnum{white-space:nowrap;font-variant-numeric:tabular-nums}
 .talk-hint{margin:10px 0 0;text-align:center;font-size:12px;color:var(--ink2);line-height:1.4}
-.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:12px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
 .act{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 6px 11px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.78);cursor:pointer;color:var(--ink);font-size:11.5px;font-weight:600;letter-spacing:.02em;position:relative;transition:transform .12s,background .2s}
 .act:active{transform:scale(.97)}
 .act .ico{font-size:19px;line-height:1}
@@ -163,6 +163,7 @@ label.f{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text
   <div class="talk-hint" id="talkHint" hidden></div>
 
   <div class="actions">
+    <button class="act" id="pathBtn"><span class="ico">🧭</span><span>Наш путь</span></button>
     <button class="act" id="envBtn"><span class="ico">✉️</span><span>Конверты</span><b id="envCount" hidden>0</b></button>
     <button class="act" id="journalBtn"><span class="ico">📖</span><span>Дневник</span></button>
     <button class="act" id="infoBtn"><span class="ico">💛</span><span>Правила</span></button>
@@ -441,45 +442,99 @@ const QUESTIONS = {
   ]
 };
 
-const Q_TIER = {
-  warm: 1, us: 1, faith: 1, story: 1,
-  future: 2, forgive: 2, church: 2,
-  family: 3, deep: 3
-};
-
-const TIER_NEED = { 2: 8, 3: 8 };
-
-function qAnsweredIn(tier) {
-  let n = 0;
-  Object.keys(QUESTIONS).forEach(function (cat) {
-    if (Q_TIER[cat] !== tier) return;
-    QUESTIONS[cat].forEach(function (_, i) {
-      if ((S.qDone || []).indexOf(cat + ":" + i) !== -1) n++;
-    });
-  });
-  return n;
-}
-
-function qTierOpen(tier) {
-  if (tier <= 1) return true;
-  return qAnsweredIn(tier - 1) >= TIER_NEED[tier];
-}
-
-function openTierCount() {
-  let n = 1;
-  if (qTierOpen(2)) n = 2;
-  if (qTierOpen(3)) n = 3;
-  return n;
-}
-
-function qNextGoal() {
-  for (let t = 2; t <= 3; t++) {
-    if (!qTierOpen(t)) {
-      const done = qAnsweredIn(t - 1);
-      return { tier: t, done: done, need: TIER_NEED[t], left: Math.max(0, TIER_NEED[t] - done) };
-    }
+/* ============ стадии пути ============ */
+const STAGES = [
+  {
+    id: "trust", title: "Доверие", verse: "Ефесянам 5:21",
+    note: "Вера каждого, путь к Богу, открытость",
+    cats: ["faith", "story", "warm"], need: 6,
+    decision: "Как мы говорим о вере друг с другом — без давления и споров?"
+  },
+  {
+    id: "honest", title: "Честность", verse: "Ефесянам 4:26, 32",
+    note: "Конфликты, обиды, прощение, границы",
+    cats: ["forgive", "us"], need: 6,
+    decision: "Наше правило ссоры: что делаем, когда накрывает?"
+  },
+  {
+    id: "road", title: "Одна дорога", verse: "Ефесянам 5:25–33",
+    note: "Будущее, решения, деньги, церковь",
+    cats: ["future", "church"], need: 6,
+    decision: "Как решаем, если мнения разошлись?"
+  },
+  {
+    id: "covenant", title: "Завет", verse: "Бытие 2:24",
+    note: "Семья, дети, дом", locked: true,
+    cats: ["family", "deep"], need: 6,
+    decision: "Что для нас завет — и что мы готовы обещать друг другу?"
   }
-  return null;
+];
+
+function humanName() { return S.owner === "her" ? S.names.her : S.names.me; }
+
+function talkOf(name) {
+  if (!S.talk || typeof S.talk !== "object" || Array.isArray(S.talk)) S.talk = {};
+  if (!Array.isArray(S.talk[name])) S.talk[name] = [];
+  return S.talk[name];
+}
+
+function stageQuestions(st) {
+  const out = [];
+  (st.cats || []).forEach(function (c) {
+    (QUESTIONS[c] || []).forEach(function (_, i) { out.push(c + ":" + i); });
+  });
+  return out;
+}
+
+function stageDiscussed(st, name) {
+  const list = talkOf(name);
+  return stageQuestions(st).filter(function (id) { return list.indexOf(id) !== -1; }).length;
+}
+
+function stageDoneBy(st, name) { return stageDiscussed(st, name) >= st.need; }
+
+function stageDecision(st) { return (S.decisions && S.decisions[st.id]) || null; }
+
+function stageSigned(st, name) {
+  const d = stageDecision(st);
+  return !!(d && d.sig && d.sig[name]);
+}
+
+function stageComplete(st) {
+  return stageDoneBy(st, S.names.me) && stageDoneBy(st, S.names.her) &&
+    stageSigned(st, S.names.me) && stageSigned(st, S.names.her);
+}
+
+function currentStageIndex() {
+  for (let i = 0; i < STAGES.length; i++) if (!stageComplete(STAGES[i])) return i;
+  return STAGES.length - 1;
+}
+
+function currentStage() { return STAGES[currentStageIndex()]; }
+
+function stageAvailable(st) {
+  if (!st.locked) return true;
+  return stageComplete(STAGES[STAGES.length - 2]);
+}
+
+function openStageCats() {
+  const res = [];
+  const cur = currentStageIndex();
+  for (let i = 0; i <= cur; i++) (STAGES[i].cats || []).forEach(function (c) { res.push(c); });
+  return res;
+}
+
+function nextStageGoal() {
+  const st = currentStage();
+  const mine = stageDiscussed(st, S.names.me);
+  const theirs = stageDiscussed(st, S.names.her);
+  return {
+    stage: st,
+    mine: mine, theirs: theirs,
+    need: st.need,
+    leftMine: Math.max(0, st.need - mine),
+    leftTheirs: Math.max(0, st.need - theirs)
+  };
 }
 
 /* Секретные задания: никто не знает текст, пока оно не выпадет */
@@ -538,7 +593,8 @@ const DEFAULTS = {
   recent: {},
   homeOn: false,
   qSeen: [],
-  qDone: [],
+  talk: {},
+  decisions: {},
   qBan: {},
   secretSeen: {},
   lastVariant: {},
@@ -590,6 +646,13 @@ function load() {
       if (w.who === "me") w.who = out.names.me;
       else if (w.who === "her") w.who = out.names.her;
     });
+    if (!out.talk || typeof out.talk !== "object" || Array.isArray(out.talk)) out.talk = {};
+    if (!out.decisions || typeof out.decisions !== "object") out.decisions = {};
+    if (Array.isArray(out.qDone)) {
+      const nm = out.owner === "her" ? out.names.her : out.names.me;
+      out.talk[nm] = out.qDone.slice();
+      delete out.qDone;
+    }
     return out;
   } catch (e) {
     return JSON.parse(JSON.stringify(DEFAULTS));
@@ -618,8 +681,8 @@ function levelCeil(lv, table) {
   return T[Math.min(lv, T.length - 1)] || T[T.length - 1];
 }
 function adultLevel() {
-  if (!qTierOpen(2)) return 1;
-  if (!qTierOpen(3)) return 2;
+  if (!stageComplete(STAGES[0])) return 1;
+  if (!stageComplete(STAGES[1])) return 2;
   return 3;
 }
 
@@ -635,11 +698,9 @@ function refreshHud() {
   const th = $("#talkHint");
   if (th) {
     if (S.mode === "talk") {
-      const g = qNextGoal();
+      const g = nextStageGoal();
       th.hidden = false;
-      th.textContent = g
-        ? "Отвечено " + g.done + " из " + g.need + " · ещё " + g.left + " до новых тем"
-        : "Все темы открыты";
+      th.textContent = g.stage.title + " · ты " + g.mine + "/" + g.need + " · " + S.names.her + " " + g.theirs + "/" + g.need;
     } else {
       th.hidden = true;
     }
@@ -668,8 +729,8 @@ function poolFor(mode) {
     if (s.k === "legend") return false;
     if (s.home && !S.homeOn) return false;
     if (s.k === "secret" && !S.secretsOn) return false;
-    if (s.tier && !qTierOpen(s.tier)) return false;
-    if (s.k === "q" && s.m && s.m.indexOf("talk") !== -1 && !qTierOpen(Q_TIER[s.cat] || 1)) return false;
+    if (s.tier === 3 && !stageAvailable(STAGES[3])) return false;
+    if (s.k === "q" && s.m && s.m.indexOf("talk") !== -1 && openStageCats().indexOf(s.cat) === -1) return false;
     if (mode === "adult") return !!s.adult && alv >= (s.lv || 1);
     if (s.adult) return false;
     if (!s.m || s.m.indexOf(mode) === -1) return false;
@@ -1073,8 +1134,8 @@ function handleMechanic(s) {
 
 /* ============ вопросы ============ */
 function questionPool(cat) {
-  const openCats = Object.keys(QUESTIONS).filter(function (k) { return qTierOpen(Q_TIER[k] || 1); });
-  if (cat === "random" || !QUESTIONS[cat] || !qTierOpen(Q_TIER[cat] || 1)) {
+  const openCats = openStageCats().filter(function (k) { return QUESTIONS[k]; });
+  if (cat === "random" || !QUESTIONS[cat] || openCats.indexOf(cat) === -1) {
     const all = [];
     openCats.forEach(function (k) {
       QUESTIONS[k].forEach(function (q, i) { all.push({ id: k + ":" + i, t: q, cat: k }); });
@@ -1124,8 +1185,8 @@ function nextQuestion(cat) {
 function showQuestion(cat, replaced) {
   const q = nextQuestion(cat);
   const label = Q_LABELS[q.cat] || Q_LABELS[cat] || "Вопрос";
-  const g = qNextGoal();
-  const prog = g ? "Отвечено " + g.done + " из " + g.need + " до новых тем" : "Все темы открыты";
+  const g = nextStageGoal();
+  const prog = "Стадия «" + g.stage.title + "»: ты " + g.mine + "/" + g.need + ", " + S.names.her + " " + g.theirs + "/" + g.need;
   openModal(
     '<div class="m-emoji">🎴</div>' +
     '<div class="m-kicker">Вопрос · ' + esc(label) + '</div>' +
@@ -1186,27 +1247,27 @@ function openSecret(sec) {
 }
 
 function qDone(id) {
-  if (!Array.isArray(S.qDone)) S.qDone = [];
-  if (S.qDone.indexOf(id) !== -1) { closeModal(); toast("Этот вопрос уже отвечен"); return; }
-  const before = openTierCount();
-  S.qDone.push(id);
+  const name = humanName();
+  const list = talkOf(name);
+  if (list.indexOf(id) !== -1) { closeModal(); toast("Этот вопрос уже обсуждён"); return; }
+  const before = currentStageIndex();
+  list.push(id);
   save();
   refreshHud();
   pushSoon();
-  const after = openTierCount();
+  const after = currentStageIndex();
   if (after > before) {
-    const opened = Object.keys(Q_TIER).filter(function (c) { return Q_TIER[c] === after; }).map(function (c) { return Q_LABELS[c]; });
     openModal(
       '<div class="m-emoji">🔓</div>' +
-      '<div class="m-kicker">Новый уровень разговора</div>' +
-      '<div class="m-title">Открылось: ' + esc(opened.join(", ")) + '</div>' +
-      '<p class="note">Эти вопросы теперь на колесе. И в «Всё сразу» появились новые задания про семью.</p>' +
+      '<div class="m-kicker">Новая стадия</div>' +
+      '<div class="m-title">Открылась стадия «' + esc(STAGES[after].title) + '»</div>' +
+      '<p class="note">Вопросы стадии уже на колесе. Дальше — обсудить и принять решение вместе.</p>' +
       '<button class="btn gold" data-act="close">Идём дальше</button>'
     );
   } else {
     closeModal();
-    const g = qNextGoal();
-    toast(g ? ("Записано · ещё " + g.left + " до новых тем") : "Записано · все темы открыты");
+    const g = nextStageGoal();
+    toast("Записано · ты " + g.mine + "/" + g.need + ", " + S.names.her + " " + g.theirs + "/" + g.need);
   }
   if (S.mode === "talk") { layout(); render(); }
 }
@@ -1352,6 +1413,89 @@ function drawEnvelope() {
   );
 }
 
+/* ============ наш путь ============ */
+function stageById(id) {
+  return STAGES.filter(function (s) { return s.id === id; })[0];
+}
+
+function openPath() {
+  const cur = currentStageIndex();
+  const me = S.names.me, her = S.names.her;
+  const rows = STAGES.map(function (st, i) {
+    const avail = stageAvailable(st);
+    const mine = stageDiscussed(st, me), theirs = stageDiscussed(st, her);
+    const sMine = stageSigned(st, me), sTheirs = stageSigned(st, her);
+    const done = stageComplete(st);
+    const dec = stageDecision(st);
+    const status = done ? "пройдена" : i === cur ? "сейчас" : (avail ? "открыта" : "скрыта");
+    const decisionLine = (dec && dec.t) ? '<div class="t2">«' + esc(dec.t) + '»</div>' : "";
+    const sigLine = (sMine || sTheirs)
+      ? '<div class="t2">подписи: ' + (sMine ? "ты" : "—") + " / " + (sTheirs ? esc(her) : "—") + "</div>"
+      : "";
+    return '<div class="row" style="align-items:flex-start">' +
+      '<div style="font-size:18px">' + (done ? "✅" : avail ? "🧭" : "🔒") + "</div>" +
+      '<div class="grow"><div class="t1">' + esc(st.title) + " · " + esc(status) + "</div>" +
+      '<div class="t2">' + esc(st.verse) + " — " + esc(st.note) + "</div>" +
+      '<div class="t2">ты ' + mine + "/" + st.need + " · " + esc(her) + " " + theirs + "/" + st.need + "</div>" +
+      decisionLine + sigLine + "</div></div>";
+  }).join("");
+
+  const st = STAGES[cur];
+  const canDecide = stageAvailable(st);
+  openModal(
+    '<div class="m-emoji">🧭</div>' +
+    '<div class="m-kicker">Наш путь</div>' +
+    '<div class="m-title">Стадия «' + esc(st.title) + '»</div>' +
+    '<p class="note">Вопросы обсуждаем вслух. Стадия закрывается, когда оба прошли свою часть и решение подписано вами двумя.</p>' +
+    '<div class="list">' + rows + "</div>" +
+    '<div style="height:14px"></div>' +
+    (canDecide
+      ? '<button class="btn gold" data-act="decOpen" data-stage="' + esc(st.id) + '">Решение стадии</button>'
+      : '<div class="hint">Стадия «Завет» откроется, когда предыдущая будет пройдена.</div>') +
+    '<button class="btn ghost" data-act="close">Закрыть</button>'
+  );
+}
+
+function openDecision(sid) {
+  const st = stageById(sid);
+  if (!st) return;
+  const d = stageDecision(st) || { t: "", sig: {} };
+  const signed = stageSigned(st, humanName());
+  openModal(
+    '<div class="m-emoji">🤝</div>' +
+    '<div class="m-kicker">' + esc(st.title) + " · " + esc(st.verse) + "</div>" +
+    '<div class="m-title">' + esc(st.decision) + "</div>" +
+    '<p class="note">Обсудите вслух. Запись — по желанию: одна строка, чтобы вернуться к ней позже.</p>' +
+    '<textarea id="decInput" maxlength="200" placeholder="Например: когда накрывает — говорим «мне нужно 20 минут» и возвращаемся">' + esc(d.t || "") + "</textarea>" +
+    '<div style="height:12px"></div>' +
+    (signed
+      ? '<div class="hint">Твоя подпись уже стоит — ждём вторую.</div>'
+      : '<button class="btn gold" data-act="decSign" data-stage="' + esc(sid) + '">Договорились</button>') +
+    '<button class="btn ghost" data-act="close">Закрыть</button>'
+  );
+}
+
+function signDecision(sid) {
+  const st = stageById(sid);
+  if (!st) return;
+  if (!S.decisions || typeof S.decisions !== "object") S.decisions = {};
+  const cur = S.decisions[sid] || { t: "", sig: {}, at: 0 };
+  const el = $("#decInput");
+  const txt = el ? el.value.trim() : "";
+  if (txt) cur.t = txt.slice(0, 200);
+  cur.sig = cur.sig || {};
+  cur.sig[humanName()] = true;
+  cur.at = Date.now();
+  S.decisions[sid] = cur;
+  save();
+  pushSoon();
+  refreshHud();
+  closeModal();
+  const both = !!(cur.sig[S.names.me] && cur.sig[S.names.her]);
+  toast(both ? "Решение подписано обоими" : "Подпись поставлена · ждём вторую");
+  if (S.mode === "talk") { layout(); render(); }
+}
+
 /* ============ journal ============ */
 function openJournal() {
   if (!S.history.length) {
@@ -1413,7 +1557,7 @@ function openInfo() {
     '<h3>6. Карточки</h3>' +
     '<p class="note">Режим «Разговор» — не задания, а вопросы. Отвечаем вслух, по очереди. Вопрос не повторится, пока не пройдёт вся колода.</p>' +
     '<h3>7. Разговоры открывают уровни</h3>' +
-    '<p class="note">Вопросы разделены на три уровня. Отвечаете на восемь — открывается следующий: сначала «О будущем», «О прощении» и «О церкви», потом «О родных» и «Глубокое». Вместе с ними в «Всё сразу» появляются задания про родных. Прогресс общий на двух телефонах.</p>' +
+    '<p class="note">Разговор идёт по стадиям: «Доверие», «Честность», «Одна дорога» и скрытая «Завет». Внутри стадии — вопросы вслух и одно совместное решение. Стадия закрывается, когда оба прошли свою часть и решение подписано двумя. Экран — «Наш путь».</p>' +
     '<div style="height:6px"></div>' +
     '<button class="btn gold" data-act="close">Понятно</button>'
   );
@@ -1453,7 +1597,7 @@ function openSettings() {
     '<h3>Приватный контур</h3>' +
     '<div class="row"><div class="grow"><div class="t1">Только для нас · ' + esc(adultState) + '</div><div class="t2">Когда включён — кнопка в строке режимов. Уровни: флирт → ближе → ещё ближе</div></div>' +
     '<button class="switch' + (S.adultOn ? " on" : "") + '" id="setAdult" aria-label="Приватный контур"></button></div>' +
-    '<div class="hint">Открыт уровень ' + adultLevel() + " из 3. Второй откроется после 8 ответов на вопросы, третий — после ещё 8.</div>" +
+    '<div class="hint">Открыт уровень ' + adultLevel() + " из 3. Растёт вместе со стадиями пути: после «Доверия» — второй, после «Честности» — третий.</div>" +
 
     '<h3>Домашние задания</h3>' +
     '<div class="row"><div class="grow"><div class="t1">Совместный быт · ' + (S.homeOn ? "включён" : "на паузе") + '</div><div class="t2">Кофе в постель, завтрак и вечер без телефонов, ванна. Вернуть в колесо — одним касанием</div></div>' +
@@ -1633,7 +1777,8 @@ function syncPayload() {
   return {
     v: 1,
     r: Date.now(),
-    q: (S.qDone || []).slice(0, 120),
+    tk: S.talk || {},
+    dc: S.decisions || {},
     b: S.qBan || {},
     w: sealed.concat(opened).map(function (w) {
       return { i: w.id, t: w.t, a: w.at || 0, h: w.who, o: w.status === "opened" ? 1 : 0, p: w.openedAt || 0 };
@@ -1644,13 +1789,36 @@ function syncPayload() {
 function mergePayload(p) {
   if (!p || !Array.isArray(p.w)) return false;
   let changed = false;
-  if (!Array.isArray(S.qDone)) S.qDone = [];
-  (Array.isArray(p.q) ? p.q : []).forEach(function (id) {
-    if (typeof id === "string" && S.qDone.indexOf(id) === -1) {
-      S.qDone.push(id);
-      changed = true;
-    }
-  });
+  if (p.tk && typeof p.tk === "object" && !Array.isArray(p.tk)) {
+    if (!S.talk || typeof S.talk !== "object") S.talk = {};
+    Object.keys(p.tk).forEach(function (name) {
+      if (!Array.isArray(p.tk[name])) return;
+      if (!Array.isArray(S.talk[name])) S.talk[name] = [];
+      p.tk[name].forEach(function (id) {
+        if (typeof id === "string" && S.talk[name].indexOf(id) === -1) {
+          S.talk[name].push(id);
+          changed = true;
+        }
+      });
+    });
+  }
+  if (p.dc && typeof p.dc === "object" && !Array.isArray(p.dc)) {
+    if (!S.decisions || typeof S.decisions !== "object") S.decisions = {};
+    Object.keys(p.dc).forEach(function (sid) {
+      const r = p.dc[sid];
+      if (!r || typeof r !== "object") return;
+      const cur = S.decisions[sid] || { t: "", sig: {}, at: 0 };
+      if (r.t && r.t !== cur.t) { cur.t = String(r.t).slice(0, 240); changed = true; }
+      if (r.sig && typeof r.sig === "object") {
+        cur.sig = cur.sig || {};
+        Object.keys(r.sig).forEach(function (n) {
+          if (r.sig[n] && !cur.sig[n]) { cur.sig[n] = true; changed = true; }
+        });
+      }
+      if (Number(r.at) > Number(cur.at || 0)) cur.at = Number(r.at);
+      S.decisions[sid] = cur;
+    });
+  }
   if (p.b && typeof p.b === "object" && !Array.isArray(p.b)) {
     if (!S.qBan || typeof S.qBan !== "object") S.qBan = {};
     Object.keys(p.b).forEach(function (id) {
@@ -2010,6 +2178,8 @@ document.addEventListener("click", function (ev) {
     case "qNext": showQuestion(t.dataset.cat); break;
     case "qDone": qDone(t.dataset.id); break;
     case "qBan": banQuestion(t.dataset.id, t.dataset.cat); break;
+    case "decOpen": openDecision(t.dataset.stage); break;
+    case "decSign": signDecision(t.dataset.stage); break;
     case "syncCancel":
       clearPairHash();
       closeModal();
@@ -2021,6 +2191,7 @@ $("#spinBtn").addEventListener("click", spin);
 $("#privateBtn").addEventListener("click", toggleAdult);
 $("#settingsBtn").addEventListener("click", openSettings);
 $("#journalBtn").addEventListener("click", openJournal);
+$("#pathBtn").addEventListener("click", openPath);
 $("#envBtn").addEventListener("click", function () { openEnvelopes(false); });
 $("#infoBtn").addEventListener("click", openInfo);
 $("#soundBtn").addEventListener("click", function () {
