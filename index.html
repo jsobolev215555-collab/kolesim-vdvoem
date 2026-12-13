@@ -695,7 +695,7 @@ const ADULT_XP = [0, 100, 260, 520];
 const KEY = "vinyl-benzin-v1";
 const DEFAULTS = {
   v: 1,
-  names: { me: "Женя", her: "Алина", nick: "Малинка" },
+  names: { me: "Женя", her: "Малинка", nick: "Малинка" },
   owner: "me",
   title: "Винил и бензин",
   mode: "evening",
@@ -762,6 +762,22 @@ function load() {
     });
     if (!out.talk || typeof out.talk !== "object" || Array.isArray(out.talk)) out.talk = {};
     if (!out.decisions || typeof out.decisions !== "object") out.decisions = {};
+    if (out.names && out.names.nick && out.names.nick !== out.names.her) {
+      const oldHer = out.names.her;
+      const newHer = out.names.nick;
+      out.wishes.forEach(function (w) { if (w.who === oldHer) w.who = newHer; });
+      if (out.talk && out.talk[oldHer]) {
+        out.talk[newHer] = (out.talk[newHer] || []).concat(out.talk[oldHer]);
+        delete out.talk[oldHer];
+      }
+      if (out.decisions) {
+        Object.keys(out.decisions).forEach(function (id) {
+          const d = out.decisions[id];
+          if (d && d.sig && d.sig[oldHer]) { d.sig[newHer] = true; delete d.sig[oldHer]; }
+        });
+      }
+      out.names.her = newHer;
+    }
     if (Array.isArray(out.qDone)) {
       const nm = out.owner === "her" ? out.names.her : out.names.me;
       out.talk[nm] = out.qDone.slice();
@@ -1725,11 +1741,10 @@ function openSettings() {
     '<div class="hint">Название общее: поменяете вы — обновится и у второго.</div>' +
 
     '<label class="f">Имена</label>' +
-    '<input id="setMe" value="' + esc(S.names.me) + '" maxlength="24" placeholder="Твоё имя">' +
-    '<div style="height:8px"></div>' +
-    '<input id="setHer" value="' + esc(S.names.her) + '" maxlength="24" placeholder="Её имя">' +
-    '<div style="height:8px"></div>' +
-    '<input id="setNick" value="' + esc(S.names.nick) + '" maxlength="24" placeholder="Как ты её зовёшь">' +
+    '<div class="b-row">' +
+      '<input id="setMe" value="' + esc(S.names.me) + '" maxlength="24" placeholder="Твоё имя">' +
+      '<input id="setHer" value="' + esc(S.names.her) + '" maxlength="24" placeholder="Её имя">' +
+    '</div>' +
     '<div class="hint">Имена общие: поменяете — обновится у обоих.</div>' +
     '<div class="hint">Чей это телефон — от этого зависит, в чей конверт пишутся желания.</div>' +
     '<div class="b-row" style="margin-top:8px">' +
@@ -1780,12 +1795,12 @@ function openSettings() {
 }
 
 function saveSettings() {
-  const t = $("#setTitle"), me = $("#setMe"), her = $("#setHer"), nick = $("#setNick");
+  const t = $("#setTitle"), me = $("#setMe"), her = $("#setHer");
   const oldMe = S.names.me, oldHer = S.names.her;
   if (t && t.value.trim()) S.title = t.value.trim();
   if (me && me.value.trim()) S.names.me = me.value.trim();
   if (her && her.value.trim()) S.names.her = her.value.trim();
-  if (nick && nick.value.trim()) S.names.nick = nick.value.trim();
+  S.names.nick = S.names.her;
   if (oldMe !== S.names.me) renamePerson(oldMe, S.names.me);
   if (oldHer !== S.names.her) renamePerson(oldHer, S.names.her);
   save();
@@ -1945,7 +1960,7 @@ function syncPayload() {
     v: 1,
     r: Date.now(),
     ti: S.title || "",
-    nm: { me: S.names.me, her: S.names.her, nick: S.names.nick },
+    nm: { me: S.names.me, her: S.names.her, nick: S.names.her },
     tk: S.talk || {},
     dc: S.decisions || {},
     b: S.qBan || {},
@@ -1972,7 +1987,7 @@ function mergePayload(p) {
       S.names.her = rHer;
       changed = true;
     }
-    if (rNick && rNick !== S.names.nick) { S.names.nick = rNick; changed = true; }
+    if (S.names.nick !== S.names.her) S.names.nick = S.names.her;
   }
   if (typeof p.ti === "string" && p.ti.trim() && p.ti !== S.title) {
     S.title = p.ti.slice(0, 40);
