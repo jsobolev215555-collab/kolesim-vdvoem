@@ -158,11 +158,6 @@ label.f{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text
       <canvas id="wheel"></canvas>
       <button class="hub" id="spinBtn">Крутить</button>
     </div>
-    <div class="stage-meta">
-      <div class="lv" id="lvText">Уровень 1</div>
-      <div class="xpbar"><i id="xpFill"></i></div>
-      <div class="xpnum" id="xpText">0 / 120</div>
-    </div>
   </section>
 
   <div class="talk-hint" id="talkHint" hidden></div>
@@ -289,11 +284,8 @@ const SEC = [
 
   /* ——— МЕХАНИКИ ——— */
   { id: "x1", e: "🃏", t: "Джокер: придумай свой сектор", wl: "Джокер", o: "us", m: ALL_M, size: "s", k: "joker",    w0: 0.45 },
-  { id: "x2", e: "✌️", t: "Двойной ход: крути ещё", wl: "Двойной ход", o: "us", m: ["evening", "any"], size: "s", k: "double", w0: 0.38 },
-  { id: "x3", e: "🔄", t: "Обмен ходом: отдай спин партнёру", wl: "Обмен ходом", o: "us", m: ["evening", "any"], size: "s", k: "swap", w0: 0.38 },
   { id: "x4", e: "🎲", t: "«Не согласен»: перекрут с удвоением", wl: "Не согласен", o: "us", m: ALL_M, size: "s", k: "risk",   w0: 0.45 },
   { id: "x5", e: "✉️", t: "Конверт: желание вслепую", wl: "Конверт", o: "us", m: ALL_M, size: "s", k: "envelope",  w0: 0.55 },
-  { id: "x6", e: "🧹", t: "Пенальти: лёгкое штрафное задание", wl: "Пенальти", o: "us", m: ALL_M, size: "s", k: "penalty", w0: 0.40 },
   { id: "x7", e: "🎴", t: "Вопрос друг другу", wl: "Вопрос", o: "us", m: ALL_M, size: "s", k: "q", cat: "random", w0: 0.6 }
 ];
 
@@ -572,12 +564,6 @@ function levelCeil(lv, table) {
 function adultLevel() { return levelOf(S.adultXp, ADULT_XP); }
 
 function refreshHud() {
-  const lv = levelOf(S.xp);
-  const a = levelFloor(lv), b = levelCeil(lv);
-  const pct = Math.max(0, Math.min(100, ((S.xp - a) / Math.max(1, b - a)) * 100));
-  $("#lvText").textContent = "Уровень " + lv;
-  $("#xpText").textContent = S.xp + " / " + b;
-  $("#xpFill").style.width = pct + "%";
   $("#appTitle").textContent = S.title || "Винил и бензин";
   $("#greet").textContent = S.names.me + " × " + (S.names.nick || S.names.her);
   $("#soundBtn").textContent = S.sound ? "🔊" : "🔇";
@@ -617,7 +603,6 @@ function weightOf(s) {
 }
 function poolFor(mode) {
   if (mode === "adult" && !S.adultOn) return [];
-  const lv = levelOf(S.xp);
   const alv = adultLevel();
   return allSectors().filter(s => {
     if (s.k === "legend") return false;
@@ -627,7 +612,7 @@ function poolFor(mode) {
     if (mode === "adult") return !!s.adult && alv >= (s.lv || 1);
     if (s.adult) return false;
     if (!s.m || s.m.indexOf(mode) === -1) return false;
-    return lv >= (s.lv || 1);
+    return true;
   });
 }
 
@@ -1321,7 +1306,7 @@ function openSettings() {
     '<h3>Приватный контур</h3>' +
     '<div class="row"><div class="grow"><div class="t1">Только для нас · ' + esc(adultState) + '</div><div class="t2">Когда включён — кнопка в строке режимов. Уровни: флирт → ближе → ещё ближе</div></div>' +
     '<button class="switch' + (S.adultOn ? " on" : "") + '" id="setAdult" aria-label="Приватный контур"></button></div>' +
-    '<div class="hint">Сейчас открыт уровень ' + adultLevel() + " из 3. Второй откроется на " + ADULT_XP[1] + " XP контура.</div>" +
+    '<div class="hint">Открыт уровень ' + adultLevel() + " из 3. Он растёт по мере выполненных заданий контура.</div>" +
 
     '<h3>Домашние задания</h3>' +
     '<div class="row"><div class="grow"><div class="t1">Совместный быт · ' + (S.homeOn ? "включён" : "на паузе") + '</div><div class="t2">Кофе в постель, завтрак и вечер без телефонов, ванна. Вернуть в колесо — одним касанием</div></div>' +
