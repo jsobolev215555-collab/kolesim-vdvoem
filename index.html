@@ -2173,7 +2173,10 @@ function pushSoon() {
 function startSync() {
   if (pullTimer) { clearInterval(pullTimer); pullTimer = null; }
   if (!syncOn() || !syncSupported()) return;
-  pullState();
+  pullState().then(function () {
+    const last = (S.sync && S.sync.lastPush) || 0;
+    if (Date.now() - last > 6 * 3600 * 1000) pushState();
+  });
   pullTimer = setInterval(function () {
     if (document.visibilityState === "visible" && !modalOpen) pullState();
   }, 20000);
