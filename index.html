@@ -485,7 +485,7 @@ const DEFAULTS = {
   xp: 0,
   adultXp: 0,
   weights: {},
-  recent: [],
+  recent: {},
   homeOn: false,
   qSeen: [],
   qDone: [],
@@ -789,12 +789,23 @@ function pickFrom(indices) {
 
 function recentLimit() {
   const n = segs.length;
-  if (n <= 3) return 0;
-  return Math.max(2, Math.min(5, n - 2));
+  if (n <= 2) return 0;
+  if (n <= 6) return n - 1;   // маленький пул: полный цикл без единого повтора
+  return 5;
+}
+
+function recentList() {
+  if (!S.recent || Array.isArray(S.recent)) {
+    const old = Array.isArray(S.recent) ? S.recent : [];
+    S.recent = {};
+    if (old.length) S.recent[S.mode] = old.slice(0, 10);
+  }
+  if (!Array.isArray(S.recent[S.mode])) S.recent[S.mode] = [];
+  return S.recent[S.mode];
 }
 
 function pickIndex() {
-  const banned = (S.recent || []).slice(0, recentLimit());
+  const banned = recentList().slice(0, recentLimit());
   const cand = [];
   for (let i = 0; i < segs.length; i++) {
     if (banned.indexOf(segs[i].s.id) === -1) cand.push(i);
@@ -805,9 +816,9 @@ function pickIndex() {
 
 function rememberDraw(id) {
   if (!id) return;
-  if (!Array.isArray(S.recent)) S.recent = [];
-  S.recent.unshift(id);
-  if (S.recent.length > 8) S.recent.length = 8;
+  const list = recentList();
+  list.unshift(id);
+  if (list.length > 10) list.length = 10;
   save();
 }
 
