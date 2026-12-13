@@ -886,6 +886,7 @@ function save() {
 }
 
 let spinning = false;
+let userTouched = false;
 let lastTod = null;
 let pendingX2 = false;
 
@@ -1835,10 +1836,10 @@ function checkPhotoPop() {
   if (S.photoPop.seen) return false;
   const now = new Date();
   if (now.getHours() * 60 + now.getMinutes() < S.photoPop.at) return false;
+  if (!userTouched) return false;
   if (modalOpen || spinning) return false;
   S.photoPop.seen = true;
   save();
-  if (navigator.vibrate) { try { navigator.vibrate([60, 40, 60]); } catch (e) {} }
   openPhotoDay();
   return true;
 }
@@ -3060,6 +3061,7 @@ document.addEventListener("visibilitychange", function () {
   checkPhotoPop();
 });
 renderPhotoDay();
+document.addEventListener("pointerdown", function () { userTouched = true; }, { once: true });
 $("#photoDay").addEventListener("click", openPhotoDay);
 init();
 setInterval(checkPhotoPop, 45000);
