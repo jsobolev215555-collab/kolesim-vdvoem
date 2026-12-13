@@ -190,15 +190,14 @@ const rnd = (n) => Math.floor(Math.random() * n);
 
 /* ============ data ============ */
 const MODES = [
-  { id: "morning", label: "С утра",     icon: "☀️" },
-  { id: "evening", label: "Вечером",    icon: "🌙" },
+  { id: "daily",   label: "На день",    icon: "🌤️" },
   { id: "day",     label: "В дорогу",   icon: "🚗" },
   { id: "dacha",   label: "За городом", icon: "🏕️" },
   { id: "any",     label: "Всё вместе", icon: "🎲" },
   { id: "talk",    label: "Разговор",   icon: "🎴" }
 ];
 
-const ALL_M = ["morning", "evening", "day", "dacha", "any"];
+const ALL_M = ["daily", "day", "dacha", "any"];
 
 const SEASONS = [
   { id: "auto",   label: "Авто",  icon: "🔄" },
@@ -233,6 +232,12 @@ function dailySeasonal() {
   return ids;
 }
 
+function currentTod() {
+  if (S.tod && S.tod !== "auto") return S.tod;
+  const h = new Date().getHours();
+  return (h >= 5 && h < 17) ? "morning" : "evening";
+}
+
 function currentSeason() {
   if (S.season && S.season !== "auto") return S.season;
   const m = new Date().getMonth();
@@ -249,27 +254,27 @@ const OWNER = {
 
 const SEC = [
   /* ——— УТРО ——— */
-  { id: "m1", e: "☕", t: "Кофе в постель. Варит тот, кто крутил", o: "us",  m: ["morning"], size: "s", home: true },
-  { id: "m2", e: "💛", t: "Найди самое жёлтое место в городе и выпей там кофе", wl: "Самое жёлтое", o: "her", m: ["morning"], size: "m" },
-  { id: "m3", e: "🥐", t: "Завтрак без телефонов. Только разговор", o: "us", m: ["morning"], size: "s", home: true },
-  { id: "m4", e: "🎧", t: "Плейлист на день: по одной песне по очереди", o: "us", m: ["morning"], size: "s" },
-  { id: "m5", e: "🍰", t: "Десерт-загадка: один выбирает, второй угадывает вкус", o: "her", m: ["morning"], size: "s" },
-  { id: "m6", e: "🎵", t: "Женя играет песню, Алина заказывает какую", o: "him", m: ["morning"], size: "s" },
-  { id: "m7", e: "📷", t: "12 кадров до завтрака. Фото-прогулка", o: "us", m: ["morning"], size: "s", home: true },
-  { id: "m8", e: "🎙️", t: "Голосовое друг другу: чего я тебе желаю сегодня", o: "us", m: ["morning"], size: "s" },
+  { id: "m1", tod: "morning", e: "☕", t: "Кофе в постель. Варит тот, кто крутил", o: "us",  m: ["daily"], size: "s", home: true },
+  { id: "m2", tod: "morning", e: "💛", t: "Найди самое жёлтое место в городе и выпей там кофе", wl: "Самое жёлтое", o: "her", m: ["daily"], size: "m" },
+  { id: "m3", tod: "morning", e: "🥐", t: "Завтрак без телефонов. Только разговор", o: "us", m: ["daily"], size: "s", home: true },
+  { id: "m4", tod: "morning", e: "🎧", t: "Плейлист на день: по одной песне по очереди", o: "us", m: ["daily"], size: "s" },
+  { id: "m5", tod: "morning", e: "🍰", t: "Десерт-загадка: один выбирает, второй угадывает вкус", o: "her", m: ["daily"], size: "s" },
+  { id: "m6", tod: "morning", e: "🎵", t: "Женя играет песню, Алина заказывает какую", o: "him", m: ["daily"], size: "s" },
+  { id: "m7", tod: "morning", e: "📷", t: "12 кадров до завтрака. Фото-прогулка", o: "us", m: ["daily"], size: "s", home: true },
+  { id: "m8", tod: "morning", e: "🎙️", t: "Голосовое друг другу: чего я тебе желаю сегодня", o: "us", m: ["daily"], size: "s" },
 
   /* ——— ВЕЧЕР ——— */
-  { id: "e1",  e: "📵", t: "Вечер без телефонов с 20:00", o: "us",  m: ["evening"], size: "m", home: true },
-  { id: "e2",  e: "🎬", t: "Кино: один выбирает фильм, второй — жанр. Без пауз", o: "us", m: ["evening"], size: "m" },
-  { id: "e3",  e: "💿", t: "Пластинка целиком: Алина ставит, Женя слушает", wl: "Пластинка целиком", o: "her", m: ["evening"], size: "m" },
-  { id: "e4",  e: "📖", t: "Читаем вслух по странице друг другу", o: "us", m: ["evening"], size: "s" },
-  { id: "e5",  e: "🍝", t: "Ужин по фото: нашли картинку — приготовили", o: "us", m: ["evening"], size: "m" },
-  { id: "e6",  e: "🎵", t: "Женя играет новое, Алина — первый слушатель", o: "him", m: ["evening"], size: "m" },
-  { id: "e7",  e: "🕯️", t: "Свечи, гипс и эпоксидка. Вечер рукоделия", o: "her", m: ["evening"], size: "m" },
-  { id: "e8",  e: "💬", t: "10 вопросов, на которые вы ещё не отвечали", o: "us", m: ["evening"], size: "m" },
-  { id: "e9",  e: "💆", t: "Массаж 15 минут тому, кто крутил меньше", o: "us", m: ["evening"], size: "s" },
-  { id: "e10", e: "🖼️", t: "Разобрать фото за месяц и выбрать 5 лучших", o: "us", m: ["evening"], size: "s" },
-  { id: "e11", e: "🎞️", t: "Жанр кино, который оба не смотрели", o: "us", m: ["evening"], size: "s" },
+  { id: "e1", tod: "evening",  e: "📵", t: "Вечер без телефонов с 20:00", o: "us",  m: ["daily"], size: "m", home: true },
+  { id: "e2", tod: "evening",  e: "🎬", t: "Кино: один выбирает фильм, второй — жанр. Без пауз", o: "us", m: ["daily"], size: "m" },
+  { id: "e3", tod: "evening",  e: "💿", t: "Пластинка целиком: Алина ставит, Женя слушает", wl: "Пластинка целиком", o: "her", m: ["daily"], size: "m" },
+  { id: "e4", tod: "evening",  e: "📖", t: "Читаем вслух по странице друг другу", o: "us", m: ["daily"], size: "s" },
+  { id: "e5", tod: "evening",  e: "🍝", t: "Ужин по фото: нашли картинку — приготовили", o: "us", m: ["daily"], size: "m" },
+  { id: "e6", tod: "evening",  e: "🎵", t: "Женя играет новое, Алина — первый слушатель", o: "him", m: ["daily"], size: "m" },
+  { id: "e7", tod: "evening",  e: "🕯️", t: "Свечи, гипс и эпоксидка. Вечер рукоделия", o: "her", m: ["daily"], size: "m" },
+  { id: "e8", tod: "evening",  e: "💬", t: "10 вопросов, на которые вы ещё не отвечали", o: "us", m: ["daily"], size: "m" },
+  { id: "e9", tod: "evening",  e: "💆", t: "Массаж 15 минут тому, кто крутил меньше", o: "us", m: ["daily"], size: "s" },
+  { id: "e10", tod: "evening", e: "🖼️", t: "Разобрать фото за месяц и выбрать 5 лучших", o: "us", m: ["daily"], size: "s" },
+  { id: "e11", tod: "evening", e: "🎞️", t: "Жанр кино, который оба не смотрели", o: "us", m: ["daily"], size: "s" },
 
   /* ——— ВЫЕЗД ——— */
   { id: "d1", e: "🚂", t: "Спонтанный город на день: решаем за 20 минут", wl: "Город на день", o: "us",  m: ["day"], size: "b" },
@@ -340,7 +345,7 @@ const SEC = [
 
   /* ——— ЛИЧНЫЕ ЗАДАНИЯ ——— */
   { id: "j1", e: "🏫", t: "Покажи школу и двор, где вырос", wl: "Школа и двор", o: "him", m: ["any"], size: "m" },
-  { id: "j2", e: "🧸", t: "История из детства — расскажи так, будто я там был", wl: "История из детства", o: "him", m: ["evening"], size: "m",
+  { id: "j2", e: "🧸", t: "История из детства — расскажи так, будто я там был", wl: "История из детства", o: "him", m: ["daily"], size: "m",
     variants: [
       "История из детства — расскажи так, будто я там был",
       "Место из детства, где тебе было по-настоящему хорошо",
@@ -348,35 +353,35 @@ const SEC = [
       "За что тебе влетало в детстве — и что ты теперь об этом думаешь",
       "Самый яркий день детства — что это было?"
     ] },
-  { id: "j3", e: "🎚️", t: "Плейлист, который ты слушал до меня", wl: "Плейлист до меня", o: "him", m: ["evening"], size: "s" },
-  { id: "j4", e: "📖", t: "История твоей семьи: откуда род, кем работали", wl: "История семьи", o: "him", m: ["evening"], size: "m" },
+  { id: "j3", e: "🎚️", t: "Плейлист, который ты слушал до меня", wl: "Плейлист до меня", o: "him", m: ["daily"], size: "s" },
+  { id: "j4", e: "📖", t: "История твоей семьи: откуда род, кем работали", wl: "История семьи", o: "him", m: ["daily"], size: "m" },
   { id: "j5", e: "🛠️", t: "Научи меня одному своему делу, не из хобби", wl: "Научи своему делу", o: "him", m: ["any"], size: "m" },
   { id: "j6", e: "✉️", t: "Письмо: каким ты был до встречи со мной", wl: "Письмо до встречи", o: "him", m: ["any"], size: "m" },
   { id: "j7", e: "🗺️", t: "День по твоему сценарию: решаешь ты, я не спорю", wl: "День по твоему сценарию", o: "him", m: ["any"], size: "m" },
 
-  { id: "k1", e: "🏡", t: "Дом и двор, где выросла — по фотографиям и рассказам", wl: "Дом, где выросла", o: "her", m: ["evening"], size: "m" },
+  { id: "k1", e: "🏡", t: "Дом и двор, где выросла — по фотографиям и рассказам", wl: "Дом, где выросла", o: "her", m: ["daily"], size: "m" },
   { id: "k2", e: "👭", t: "Познакомь меня с подругами", o: "her", m: ["any"], size: "s" },
-  { id: "k3", e: "📸", t: "Детский фотоальбом — расскажи по кадрам", wl: "Детский альбом", o: "her", m: ["evening"], size: "m" },
-  { id: "k4", e: "🎬", t: "Фильм её детства — смотрим вместе", wl: "Фильм детства", o: "her", m: ["evening"], size: "m" },
+  { id: "k3", e: "📸", t: "Детский фотоальбом — расскажи по кадрам", wl: "Детский альбом", o: "her", m: ["daily"], size: "m" },
+  { id: "k4", e: "🎬", t: "Фильм её детства — смотрим вместе", wl: "Фильм детства", o: "her", m: ["daily"], size: "m" },
 
   { id: "v1", e: "🎁", t: "Подарок друг другу за 500 рублей без подсказок", wl: "Подарок за 500", o: "us", m: ["any"], size: "s" },
-  { id: "v2", e: "😂", t: "Самый смешной случай в твоей жизни", wl: "Смешной случай", o: "us", m: ["evening"], size: "s" },
-  { id: "v3", e: "🍲", t: "Приготовить блюдо из детства партнёра", wl: "Блюдо из детства", o: "us", m: ["evening"], size: "m" },
-  { id: "v4", e: "🌙", t: "Час без телефонов и планов — только разговор", wl: "Час разговора", o: "us", m: ["evening"], size: "m" },
+  { id: "v2", e: "😂", t: "Самый смешной случай в твоей жизни", wl: "Смешной случай", o: "us", m: ["daily"], size: "s" },
+  { id: "v3", e: "🍲", t: "Приготовить блюдо из детства партнёра", wl: "Блюдо из детства", o: "us", m: ["daily"], size: "m" },
+  { id: "v4", e: "🌙", t: "Час без телефонов и планов — только разговор", wl: "Час разговора", o: "us", m: ["daily"], size: "m" },
   { id: "v5", e: "🎲", t: "День исполнения желаний: один загадывает, второй исполняет", wl: "День желаний", o: "us", m: ["any"], size: "m" },
-  { id: "k5", e: "🎙️", t: "Послушать её подкаст и сказать, что зацепило", wl: "Её подкаст", o: "her", m: ["evening"], size: "m" },
+  { id: "k5", e: "🎙️", t: "Послушать её подкаст и сказать, что зацепило", wl: "Её подкаст", o: "her", m: ["daily"], size: "m" },
   { id: "k6", e: "🎧", t: "Придумать вместе тему для следующего выпуска", wl: "Тема выпуска", o: "her", m: ["any"], size: "s" },
   { id: "v6", e: "📸", t: "Снять кадр для обложки её выпуска", wl: "Кадр для обложки", o: "us", m: ["any"], size: "m" },
 
   /* ——— РАЗНООБРАЗИЕ: не про увлечения ——— */
-  { id: "r1", e: "😴", t: "Расскажи сон, который до сих пор помнишь", wl: "Сон", o: "us", m: ["morning"], size: "s" },
-  { id: "r2", e: "🤫", t: "Пять минут тишины рядом — без слов и телефонов", wl: "Пять минут тишины", o: "us", m: ["morning"], size: "s" },
-  { id: "r3", e: "💬", t: "Комплимент, который не про внешность", wl: "Комплимент не про внешность", o: "us", m: ["morning"], size: "s" },
-  { id: "r4", e: "🧠", t: "Факт о себе, которого я ещё не знаю", wl: "Новый факт о себе", o: "us", m: ["morning"], size: "s" },
+  { id: "r1", e: "😴", t: "Расскажи сон, который до сих пор помнишь", wl: "Сон", o: "us", m: ["daily"], size: "s" },
+  { id: "r2", e: "🤫", t: "Пять минут тишины рядом — без слов и телефонов", wl: "Пять минут тишины", o: "us", m: ["daily"], size: "s" },
+  { id: "r3", e: "💬", t: "Комплимент, который не про внешность", wl: "Комплимент не про внешность", o: "us", m: ["daily"], size: "s" },
+  { id: "r4", e: "🧠", t: "Факт о себе, которого я ещё не знаю", wl: "Новый факт о себе", o: "us", m: ["daily"], size: "s" },
 
-  { id: "r5", e: "🎲", t: "Настолка или карты — на желание", wl: "Настолка на желание", o: "us", m: ["evening"], size: "m" },
-  { id: "r6", e: "✍️", t: "Написать друг другу по короткому письму и обменяться", wl: "Письма друг другу", o: "us", m: ["evening"], size: "m" },
-  { id: "r7", e: "🙏", t: "Три благодарности за сегодня — вслух", wl: "Три благодарности", o: "us", m: ["evening"], size: "s" },
+  { id: "r5", e: "🎲", t: "Настолка или карты — на желание", wl: "Настолка на желание", o: "us", m: ["daily"], size: "m" },
+  { id: "r6", e: "✍️", t: "Написать друг другу по короткому письму и обменяться", wl: "Письма друг другу", o: "us", m: ["daily"], size: "m" },
+  { id: "r7", e: "🙏", t: "Три благодарности за сегодня — вслух", wl: "Три благодарности", o: "us", m: ["daily"], size: "s" },
 
   { id: "r8", e: "🤝", t: "Одно доброе дело по пути — молча, не обсуждая", wl: "Доброе дело по пути", o: "us", m: ["day"], size: "s" },
   { id: "r9", e: "🕰️", t: "Час в месте, где нас никто не знает", wl: "Час в незнакомом месте", o: "us", m: ["day"], size: "m" },
@@ -698,7 +703,7 @@ const DEFAULTS = {
   names: { me: "Женя", her: "Малинка", nick: "Малинка" },
   owner: "me",
   title: "Винил и бензин",
-  mode: "evening",
+  mode: "daily",
   sound: true,
   xp: 0,
   adultXp: 0,
@@ -710,6 +715,7 @@ const DEFAULTS = {
   decisions: {},
   qBan: {},
   season: "auto",
+  tod: "auto",
   secretSeen: {},
   lastVariant: {},
   custom: [],
@@ -760,6 +766,7 @@ function load() {
       if (w.who === "me") w.who = out.names.me;
       else if (w.who === "her") w.who = out.names.her;
     });
+    if (out.mode === "morning" || out.mode === "evening") out.mode = "daily";
     if (!out.talk || typeof out.talk !== "object" || Array.isArray(out.talk)) out.talk = {};
     if (!out.decisions || typeof out.decisions !== "object") out.decisions = {};
     if (out.names && out.names.nick && out.names.nick !== out.names.her) {
@@ -793,6 +800,7 @@ function save() {
 }
 
 let spinning = false;
+let lastTod = null;
 let pendingX2 = false;
 
 /* ============ levels ============ */
@@ -858,6 +866,7 @@ function poolFor(mode) {
   return allSectors().filter(s => {
     if (s.k === "legend") return false;
     if (s.home && !S.homeOn) return false;
+    if (mode === "daily" && s.tod && s.tod !== currentTod()) return false;
     if (s.sa) {
       if (s.sa.indexOf(currentSeason()) === -1) return false;
       if (!s.core && dailySeasonal().indexOf(s.id) === -1) return false;
@@ -893,8 +902,24 @@ function shortLabel(t, max) {
   return cut.replace(/[.,;:—\-\s]+$/, "") + "…";
 }
 
+function wheelPool(mode) {
+  const all = poolFor(mode);
+  if (all.length <= 16) return all;
+  const specials = all.filter(function (s) { return !!s.k; });
+  const regular = all.filter(function (s) { return !s.k; });
+  let seed = dayNumber() * 131 + mode.length * 17 + mode.charCodeAt(0);
+  const arr = regular.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    const j = Math.floor((seed / 2147483648) * (i + 1));
+    const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  }
+  const keep = Math.max(0, 16 - specials.length);
+  return specials.concat(arr.slice(0, keep));
+}
+
 function layout() {
-  const list = poolFor(S.mode);
+  const list = wheelPool(S.mode);
   const weights = list.map(s => weightOf(s));
   const total = weights.reduce((a, b) => a + b, 0) || 1;
   let a = -Math.PI / 2;
@@ -1036,7 +1061,7 @@ function pickFrom(indices) {
 
 function recentLimit() {
   const n = segs.length;
-  if (n <= 2) return 0;
+  if (n <= 1) return 0;
   if (n <= 6) return n - 1;   // маленький пул: полный цикл без единого повтора
   return 5;
 }
@@ -1863,7 +1888,7 @@ function resetYes() {
   const keep = { names: S.names, title: S.title, sound: S.sound, adultOn: S.adultOn };
   S = JSON.parse(JSON.stringify(DEFAULTS));
   S.names = keep.names; S.title = keep.title; S.sound = keep.sound; S.adultOn = keep.adultOn;
-  S.mode = "evening";
+  S.mode = "daily";
   save();
   refreshHud();
   renderModes();
@@ -2252,7 +2277,7 @@ function doConnect() {
 function toggleAdult() {
   S.adultOn = !S.adultOn;
   if (S.adultOn) S.mode = "adult";
-  else if (S.mode === "adult") S.mode = "evening";
+  else if (S.mode === "adult") S.mode = "daily";
   save();
   refreshHud();
   renderModes();
@@ -2462,6 +2487,7 @@ window.addEventListener("resize", resize);
 
 /* ============ init ============ */
 function init() {
+  lastTod = currentTod();
   renderModes();
   refreshHud();
   layout();
@@ -2486,7 +2512,13 @@ function init() {
 }
 
 document.addEventListener("visibilitychange", function () {
-  if (document.visibilityState === "visible" && syncOn()) pullState();
+  if (document.visibilityState !== "visible") return;
+  if (S.mode === "daily" && currentTod() !== lastTod) {
+    lastTod = currentTod();
+    layout();
+    render();
+  }
+  if (syncOn()) pullState();
 });
 init();
 </script>
