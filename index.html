@@ -80,9 +80,15 @@ canvas#wheel{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0
 .m-title em{font-style:normal;background:linear-gradient(180deg,transparent 62%,var(--y3) 62%);padding:0 2px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
 .tag{font-size:11px;font-weight:700;letter-spacing:.03em;padding:5px 9px;border-radius:8px;background:rgba(43,33,24,.06);color:var(--ink2)}
-.tag.her{background:#FFF0D2;color:#8A5A00}
-.tag.him{background:#EAF1E4;color:#3E5B25}
-.tag.us{background:#FFE9E1;color:#8A3B1E}
+.tag.her{background:#FFF1BE;color:#7A5600}
+.tag.him{background:#FFD9CF;color:#8C2F22}
+.tag.us{background:#FFE0BE;color:#8F4A0C}
+.dots{display:flex;flex-wrap:wrap;gap:12px;margin:-2px 0 14px;font-size:12.5px;color:var(--ink2)}
+.dots span{display:flex;align-items:center;gap:6px}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:0 0 auto}
+.dot.her{background:#FFD84D}
+.dot.him{background:#E9705B}
+.dot.us{background:#F6A24B}
 .note{font-size:13px;color:var(--ink2);line-height:1.5;margin:-4px 0 16px}
 .rate{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
 .rbtn{padding:11px 4px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:700;cursor:pointer;color:var(--ink2);transition:all .15s}
@@ -402,7 +408,11 @@ const cv = $("#wheel");
 const ctx = cv.getContext("2d");
 let W = 340, rot = -Math.PI / 2, segs = [];
 
-const PALETTE = ["#FFD84D", "#FFE9A6", "#FFC22E", "#FFF3CC", "#FFDF7A", "#FFEFC2"];
+const OWNER_COLORS = {
+  her: ["#FFD84D", "#FFE9A6"],
+  him: ["#E9705B", "#F4A08E"],
+  us:  ["#F6A24B", "#FFC894"]
+};
 
 function shortLabel(t, max) {
   max = max || 16;
@@ -442,6 +452,14 @@ function resize() {
 function render(highlight) {
   const cx = W / 2, cy = W / 2, R = W / 2 - 3;
   ctx.clearRect(0, 0, W, W);
+
+  const seen = {};
+  const colors = segs.map(function (seg) {
+    const fam = OWNER_COLORS[seg.s.o] || OWNER_COLORS.us;
+    seen[seg.s.o] = (seen[seg.s.o] || 0) + 1;
+    return fam[(seen[seg.s.o] - 1) % fam.length];
+  });
+
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(rot);
@@ -452,7 +470,7 @@ function render(highlight) {
     ctx.moveTo(0, 0);
     ctx.arc(0, 0, R, seg.start, seg.end);
     ctx.closePath();
-    ctx.fillStyle = isHi ? "#FFB800" : PALETTE[i % PALETTE.length];
+    ctx.fillStyle = isHi ? "#FFFDF3" : colors[i];
     ctx.fill();
     ctx.lineWidth = isHi ? 3 : 1;
     ctx.strokeStyle = isHi ? "#2B2118" : "rgba(43,33,24,.16)";
@@ -895,7 +913,13 @@ function openInfo() {
     '<h3>2. Колесо учится</h3>' +
     '<p class="note">Оценка 🔥 делает сектор больше и вероятнее, 🚫 — меньше. Через месяц это будет ваше колесо, а не чужое.</p>' +
     '<h3>3. Два мира</h3>' +
-    '<p class="note">Сектора помечены: жёлтые — мир Алины, зелёные — мир Жени, розовые — вместе. Смысл в том, чтобы пробовать чужое.</p>' +
+    '<p class="note">Цвет сектора — чей это мир.</p>' +
+    '<div class="dots">' +
+      '<span><i class="dot her"></i>жёлтый — Алина</span>' +
+      '<span><i class="dot him"></i>красный — Женя</span>' +
+      '<span><i class="dot us"></i>оранжевый — вместе</span>' +
+    "</div>" +
+    '<p class="note">Смысл в том, чтобы пробовать чужое.</p>' +
     '<h3>4. Конверты</h3>' +
     '<p class="note">Пишете желания тайно, тянете наугад. Работает, даже если вы в разных городах.</p>' +
     '<h3>5. Стоп-слово</h3>' +
