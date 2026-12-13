@@ -159,7 +159,7 @@ label.f{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text
     <div>
       <div class="brand-title" id="appTitle">Колесим вдвоём</div>
       <div class="brand-sub" id="greet">Женя × Малинка</div>
-      <div class="brand-tag">жёлтое и кадры</div>
+      <div class="brand-tag">кадр за кадром</div>
     </div>
     <div class="top-actions">
       <button class="icon-btn" id="infoBtn" aria-label="Правила" title="Правила">📖</button>
@@ -797,6 +797,7 @@ const DEFAULTS = {
   decisions: {},
   qBan: {},
   season: "auto",
+  shots: { n: 0, last: "" },
   datesOn: false,
   invite: null,
   tod: "auto",
@@ -1747,22 +1748,42 @@ function photoTheme() {
   return PHOTO_THEMES[dayNumber() % PHOTO_THEMES.length];
 }
 
+function shotToday() {
+  return !!(S.shots && S.shots.last === String(dayNumber()));
+}
+
 function renderPhotoDay() {
   const el = $("#photoDay");
   if (!el) return;
   el.hidden = false;
-  el.innerHTML = "📸 Кадр дня · <b>" + esc(photoTheme()) + "</b>";
+  const n = (S.shots && S.shots.n) || 0;
+  el.innerHTML = "📸 Кадр дня · <b>" + esc(photoTheme()) + "</b>" +
+    (n ? ' <span style="opacity:.7">· снято ' + n + "</span>" : "");
+}
+
+function markShot() {
+  if (!S.shots) S.shots = { n: 0, last: "" };
+  if (shotToday()) { toast("Сегодня уже снято"); return; }
+  S.shots.n = (S.shots.n || 0) + 1;
+  S.shots.last = String(dayNumber());
+  save();
+  renderPhotoDay();
+  closeModal();
+  toast("Кадр засчитан");
 }
 
 function openPhotoDay() {
   openModal(
     '<div class="m-emoji">📸</div>' +
-    '<div class="m-kicker">жёлтое и кадры</div>' +
+    '<div class="m-kicker">кадр за кадром</div>' +
     '<div class="m-title">Кадр дня</div>' +
     '<p class="note">Тема сегодня — <b>' + esc(photoTheme()) + "</b>.</p>" +
     '<p class="note">Один кадр с телефона, без постановки. Покажете друг другу — и этого достаточно.</p>' +
-    '<p class="note" style="opacity:.7">Тема меняется каждый день.</p>' +
-    '<button class="btn gold" data-act="close">Снять</button>'
+    '<p class="note" style="opacity:.7">Тема меняется каждый день' + (((S.shots && S.shots.n) || 0) ? " · снято " + S.shots.n : "") + ".</p>" +
+    (shotToday()
+      ? '<div class="hint">Сегодняшний кадр уже снят.</div>'
+      : '<button class="btn gold" data-act="shotDone">Сняли</button>') +
+    '<button class="btn ghost" data-act="close">Закрыть</button>'
   );
 }
 
@@ -2848,6 +2869,7 @@ document.addEventListener("click", function (ev) {
     }
     case "invYes": pick.no = 0; inviteStep = 1; openInviteAnswer(); break;
     case "invNo": pick.no = pick.no + 1; if (pick.no > 3) { pick.no = 0; inviteStep = 1; } openInviteAnswer(); break;
+    case "shotDone": markShot(); break;
     case "invCat": pick.cat = t.dataset.v; pick.opt = ""; inviteStep = 2; openInviteAnswer(); break;
     case "invOpt": pick.opt = t.dataset.v; openInviteAnswer(); break;
     case "invToDate": { if (!pick.opt) { toast("Выбери вариант"); break; } inviteStep = 3; openInviteAnswer(); break; }
