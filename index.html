@@ -1720,39 +1720,29 @@ function chipRow(act, options, selected, onlyOne) {
   }).join("");
 }
 
-const PRESET_PLANS = [
-  { t: "Кино", opts: ["комедия", "триллер", "драма", "что-то новое"] },
-  { t: "Ужин", opts: ["роллы", "итальянская", "русская", "что-то новое"] },
-  { t: "Прогулка", opts: ["набережная", "парк", "центр города"] },
-  { t: "Кофе", opts: ["утром", "вечером", "в самом жёлтом месте"] },
-  { t: "Каток", opts: ["лёд", "горячий чай после"] },
-  { t: "Выставка", opts: ["живопись", "фотография", "что-то новое"] }
-];
+const DISHES = ["Пицца", "Суши", "Бургер", "Паста", "Рамен", "Роллы", "Стейк", "Десерт"];
+const ACTIVITIES = ["Кино", "Прогулка", "Каток", "Выставка", "Кофе", "Настолки"];
 
-function planByTitle(t) {
-  return PRESET_PLANS.filter(function (x) { return x.t === t; })[0];
-}
+let inviteStep = 0;
 
 function openInviteCreate() {
   inviteMode = "create";
-  if (!draft) draft = { plans: [], note: "" };
-  const chosen = draft.plans.map(function (t) {
-    const p = planByTitle(t);
-    return '<div class="row"><div class="grow"><div class="t1">' + esc(t) + '</div>' +
-      '<div class="t2">' + esc((p ? p.opts : []).join(" · ")) + "</div></div>" +
-      '<button class="cal-nav" data-act="invDelPlan" data-v="' + esc(t) + '">✕</button></div>';
-  }).join("");
-  const chips = PRESET_PLANS.map(function (p) {
-    const on = draft.plans.indexOf(p.t) !== -1 ? " on" : "";
-    return '<button class="chip season' + on + '" data-act="invPlan" data-v="' + esc(p.t) + '">' + esc(p.t) + "</button>";
-  }).join("");
+  if (!draft) draft = { dishes: [], acts: [], note: "" };
   openModal(
     '<div class="m-emoji">🌹</div>' +
     '<div class="m-kicker">Приглашение на свидание</div>' +
-    '<div class="m-title">Что предлагаешь</div>' +
-    '<p class="note">Выбери планы — внутри неё будут ждать варианты. День и время она выберет сама.</p>' +
-    '<div class="chips">' + chips + "</div>" +
-    '<div class="list">' + (chosen || '<p class="note">Пока ничего не выбрано.</p>') + "</div>" +
+    '<div class="m-title">Что предложишь ей выбрать</div>' +
+    '<p class="note">Она сама выберет день, время и что ей по душе.</p>' +
+    '<h3>Блюда</h3><div class="chips">' + draft.dishes.map(function () { return ""; }).join("") +
+      DISHES.map(function (d) {
+        const on = draft.dishes.indexOf(d) !== -1 ? " on" : "";
+        return '<button class="chip season' + on + '" data-act="invDish" data-v="' + esc(d) + '">' + esc(d) + "</button>";
+      }).join("") + "</div>" +
+    '<h3>Занятия</h3><div class="chips">' +
+      ACTIVITIES.map(function (d) {
+        const on = draft.acts.indexOf(d) !== -1 ? " on" : "";
+        return '<button class="chip season' + on + '" data-act="invAct" data-v="' + esc(d) + '">' + esc(d) + "</button>";
+      }).join("") + "</div>" +
     '<h3>Пара слов</h3>' +
     '<input id="invNote" maxlength="120" placeholder="Например: хочу увидеть тебя без спешки" value="' + esc(draft.note) + '">' +
     '<div style="height:12px"></div>' +
@@ -1765,33 +1755,69 @@ function openInviteAnswer() {
   inviteMode = "answer";
   const inv = S.invite;
   if (!inv) return;
-  if (!pick) pick = { plan: "", opt: "", day: "", time: "19:00" };
-  const plans = (inv.plans || []).map(function (p) {
-    const on = pick.plan === p.t ? " on-row" : "";
-    return '<button class="row' + on + '" data-act="invPickPlan" data-v="' + esc(p.t) + '" style="width:100%;text-align:left;color:var(--ink)">' +
-      '<div class="grow"><div class="t1">' + esc(p.t) + "</div></div></button>";
-  }).join("");
-  const cur = inv.plans.filter(function (p) { return p.t === pick.plan; })[0];
-  const opts = cur ? '<div class="chips">' + cur.opts.map(function (o) {
-    const on = pick.opt === o ? " on" : "";
-    return '<button class="chip season' + on + '" data-act="invPickOpt" data-v="' + esc(o) + '">' + esc(o) + "</button>";
-  }).join("") + "</div>" : "";
+  if (!pick) pick = { day: "", time: "19:00", dishes: [], acts: [], no: 0 };
+  inviteStep = inviteStep || 0;
+
+  if (inviteStep === 0) {
+    const noStyle = pick.no ? "font-size:" + Math.max(9, 15 - pick.no * 2) + "px;opacity:" + Math.max(0.25, 1 - pick.no * 0.22) : "";
+    openModal(
+      '<div class="m-emoji">💛</div>' +
+      '<div class="m-kicker">' + esc(S.names.her) + '</div>' +
+      '<div class="m-title">Ты пойдёшь со мной на свидание?</div>' +
+      (inv.note ? '<p class="note">«' + esc(inv.note) + '»</p>' : "") +
+      '<button class="btn gold" data-act="invYes">Да</button>' +
+      '<button class="btn ghost" data-act="invNo" style="' + noStyle + '">' + (pick.no > 2 ? "Ну ладно, да" : pick.no ? "Точно нет?" : "Нет") + "</button>" +
+      '<button class="btn ghost" data-act="close">Позже</button>'
+    );
+    return;
+  }
+
+  if (inviteStep === 1) {
+    openModal(
+      '<div class="m-emoji">📅</div>' +
+      '<div class="m-kicker">И так…</div>' +
+      '<div class="m-title">Когда ты свободна?</div>' +
+      calHTML(null, pick.day) +
+      '<h3>Во сколько</h3>' +
+      '<input id="pickTime" type="time" value="' + esc(pick.time) + '">' +
+      '<div style="height:12px"></div>' +
+      '<button class="btn gold" data-act="invToPick">Дальше</button>' +
+      '<button class="btn ghost" data-act="invBack">Назад</button>'
+    );
+    return;
+  }
+
+  if (inviteStep === 2) {
+    const dishes = (inv.dishes || []).map(function (d) {
+      const on = pick.dishes.indexOf(d) !== -1 ? " on" : "";
+      return '<button class="chip season' + on + '" data-act="invPickDish" data-v="' + esc(d) + '">' + esc(d) + "</button>";
+    }).join("");
+    const acts = (inv.acts || []).map(function (d) {
+      const on = pick.acts.indexOf(d) !== -1 ? " on" : "";
+      return '<button class="chip season' + on + '" data-act="invPickAct" data-v="' + esc(d) + '">' + esc(d) + "</button>";
+    }).join("");
+    openModal(
+      '<div class="m-emoji">🍕</div>' +
+      '<div class="m-kicker">Последнее</div>' +
+      '<div class="m-title">Что ты хочешь?</div>' +
+      (dishes ? '<h3>Блюда</h3><div class="chips">' + dishes + "</div>" : "") +
+      (acts ? '<h3>Чем займёмся</h3><div class="chips">' + acts + "</div>" : "") +
+      '<div style="height:12px"></div>' +
+      '<button class="btn gold" data-act="invFinish">Договорились</button>' +
+      '<button class="btn ghost" data-act="invBack">Назад</button>'
+    );
+    return;
+  }
+
+  const a = (S.invite && S.invite.ans) || {};
   openModal(
     '<div class="m-emoji">💛</div>' +
-    '<div class="m-kicker">' + esc(S.names.her) + '</div>' +
-    '<div class="m-title">Я хочу позвать тебя на свидание.</div>' +
-    (inv.note ? '<p class="note">«' + esc(inv.note) + '»</p>' : "") +
-    '<div class="list">' + plans + "</div>" +
-    opts +
-    '<h3>Когда тебе удобно</h3>' +
-    '<p class="note" style="margin:0 0 6px">Любой день — я подстроюсь.</p>' +
-    calHTML(null, pick.day) +
-    '<h3>Во сколько</h3>' +
-    '<input id="pickTime" type="time" value="' + esc(pick.time) + '">' +
-    '<div style="height:12px"></div>' +
-    '<button class="btn gold" data-act="invAnswer">Договорились</button>' +
-    '<button class="btn ghost" data-act="close">Позже</button>' +
-    '<p class="note" style="text-align:center;opacity:.75;margin-top:10px">Ничего не нужно готовить — просто приходи.</p>'
+    '<div class="m-title">Договорились</div>' +
+    '<p class="note">' + esc(fmtISO(a.day)) + ", " + esc(a.time) + "</p>" +
+    (a.dishes && a.dishes.length ? '<p class="note">Из еды: ' + esc(a.dishes.join(", ")) + "</p>" : "") +
+    (a.acts && a.acts.length ? '<p class="note">Вместе: ' + esc(a.acts.join(", ")) + "</p>" : "") +
+    '<p class="note">Я всё устрою.</p>' +
+    '<button class="btn gold" data-act="close">Закрыть</button>'
   );
 }
 
@@ -1802,8 +1828,9 @@ function openInviteResult() {
   openModal(
     '<div class="m-emoji">✅</div>' +
     '<div class="m-kicker">' + esc(inv.by) + ' · её выбор</div>' +
-    '<div class="m-title">' + esc(a.plan) + (a.opt ? " · " + esc(a.opt) : "") + "</div>" +
-    '<p class="note">' + esc(fmtISO(a.day)) + ", " + esc(a.time) + "</p>" +
+    '<div class="m-title">' + esc(fmtISO(a.day)) + ", " + esc(a.time) + "</div>" +
+    (a.dishes && a.dishes.length ? '<p class="note">Еда: ' + esc(a.dishes.join(", ")) + "</p>" : "") +
+    (a.acts && a.acts.length ? '<p class="note">Занятия: ' + esc(a.acts.join(", ")) + "</p>" : "") +
     '<button class="btn ghost" data-act="close">Закрыть</button>'
   );
 }
@@ -1812,19 +1839,17 @@ function createInvite() {
   if (!draft) { toast("Заполни форму"); return; }
   const n = $("#invNote");
   if (n && n.value.trim()) draft.note = n.value.trim();
-  if (!draft.plans.length) { toast("Выбери хотя бы один план"); return; }
+  if (!draft.dishes.length && !draft.acts.length) { toast("Выбери хотя бы одно блюдо или занятие"); return; }
   S.invite = {
     id: "i" + Date.now(),
     by: S.names.me,
     at: Date.now(),
-    plans: draft.plans.map(function (t) {
-      const p = planByTitle(t);
-      return { t: t, opts: p ? p.opts.slice() : [] };
-    }),
+    dishes: draft.dishes.slice(),
+    acts: draft.acts.slice(),
     note: draft.note,
     ans: null
   };
-  draft = null; pick = null;
+  draft = null; pick = null; inviteStep = 0;
   save(); pushSoon(); renderModes(); closeModal();
   toast("Приглашение готово");
   const msg = "Приглашаю тебя на свидание 💛 Открой «Колесим вдвоём» — там приглашение.";
@@ -1835,23 +1860,15 @@ function createInvite() {
   }
 }
 
-function answerInvite() {
+function finishInvite() {
   if (!S.invite) return;
   const t = $("#pickTime");
   if (t) pick.time = t.value || pick.time;
-  if (!pick.plan) { toast("Выбери, что тебе по душе"); return; }
   if (!pick.day) { toast("Выбери день"); return; }
-  if (!pick.time) { toast("Выбери время"); return; }
-  S.invite.ans = { plan: pick.plan, opt: pick.opt, day: pick.day, time: pick.time, at: Date.now() };
-  save(); pushSoon(); renderModes(); closeModal();
-  toast("Договорились");
-  openModal(
-    '<div class="m-emoji">💛</div>' +
-    '<div class="m-title">Договорились</div>' +
-    '<p class="note">' + esc(S.invite.ans.plan) + (S.invite.ans.opt ? " · " + esc(S.invite.ans.opt) : "") + " · " + esc(fmtISO(S.invite.ans.day)) + ", " + esc(S.invite.ans.time) + "</p>" +
-    '<p class="note">Я всё устрою.</p>' +
-    '<button class="btn gold" data-act="close">Закрыть</button>'
-  );
+  S.invite.ans = { day: pick.day, time: pick.time, dishes: pick.dishes.slice(), acts: pick.acts.slice(), at: Date.now() };
+  save(); pushSoon(); renderModes();
+  inviteStep = 3;
+  openInviteAnswer();
 }
 
 function inviteDates() {
@@ -2783,28 +2800,35 @@ document.addEventListener("click", function (ev) {
       }
       break;
     }
-    case "invPlan": {
-      const v = t.dataset.v, i = draft.plans.indexOf(v);
-      if (i === -1) draft.plans.push(v); else draft.plans.splice(i, 1);
+    case "invDish": {
+      const v = t.dataset.v, i = draft.dishes.indexOf(v);
+      if (i === -1) draft.dishes.push(v); else draft.dishes.splice(i, 1);
       openInviteCreate(); break;
     }
-    case "invDelPlan": {
-      const v = t.dataset.v, i = draft.plans.indexOf(v);
-      if (i !== -1) draft.plans.splice(i, 1);
+    case "invAct": {
+      const v = t.dataset.v, i = draft.acts.indexOf(v);
+      if (i === -1) draft.acts.push(v); else draft.acts.splice(i, 1);
       openInviteCreate(); break;
     }
-    case "invPickPlan": {
-      const ti = $("#pickTime"); if (ti) pick.time = ti.value || pick.time;
-      pick.plan = t.dataset.v; pick.opt = "";
+    case "invYes": pick.no = 0; inviteStep = 1; openInviteAnswer(); break;
+    case "invNo": pick.no = pick.no + 1; if (pick.no > 3) { pick.no = 0; inviteStep = 1; } openInviteAnswer(); break;
+    case "invToPick": { const ti = $("#pickTime"); if (ti) pick.time = ti.value || pick.time;
+      if (!pick.day) { toast("Выбери день"); break; }
+      inviteStep = 2; openInviteAnswer(); break; }
+    case "invBack": inviteStep = Math.max(0, inviteStep - 1); openInviteAnswer(); break;
+    case "invPickDish": {
+      const v = t.dataset.v, i = pick.dishes.indexOf(v);
+      if (i === -1) pick.dishes.push(v); else pick.dishes.splice(i, 1);
       openInviteAnswer(); break;
     }
-    case "invPickOpt": {
-      const ti = $("#pickTime"); if (ti) pick.time = ti.value || pick.time;
-      pick.opt = t.dataset.v;
+    case "invPickAct": {
+      const v = t.dataset.v, i = pick.acts.indexOf(v);
+      if (i === -1) pick.acts.push(v); else pick.acts.splice(i, 1);
       openInviteAnswer(); break;
     }
+    case "invFinish": finishInvite(); break;
     case "invSend": createInvite(); break;
-    case "invAnswer": answerInvite(); break;
+
     case "datesHide": hideDates(); break;
     case "stageOpen": openStageDetail(parseInt(t.dataset.i, 10)); break;
     case "stageQs": setMode("talk"); closeModal(); break;
