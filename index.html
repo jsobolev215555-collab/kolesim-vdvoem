@@ -586,7 +586,6 @@ const PENALTIES = [
   "Сделай фото партнёра так, чтобы он себе понравился"
 ];
 
-const TITLE_PRESETS = ["Винил и бензин", "Жёлтый билет", "Крути, Малинка", "Наизнанку", "Пластинка и мотор", "Жёлтое колесо"];
 
 const XP_BY_SIZE = { s: 10, m: 20, b: 40 };
 const LEVEL_XP = [0, 120, 300, 600, 1000, 1600, 2400, 3600, 5000];
@@ -1612,18 +1611,13 @@ function openInfo() {
 
 /* ============ settings ============ */
 function openSettings() {
-  const presets = TITLE_PRESETS.map(function (t) {
-    const on = t === S.title ? " gold" : " ghost";
-    return '<button class="btn' + on + '" data-title="' + esc(t) + '" style="font-size:13px;padding:11px 6px">' + esc(t) + "</button>";
-  }).join("");
   const adultState = S.adultOn ? "включён" : "выключен";
   openModal(
     '<div class="m-emoji">⚙️</div>' +
     '<div class="m-title">Настройки</div>' +
     '<label class="f">Название</label>' +
-    '<input id="setTitle" value="' + esc(S.title) + '" maxlength="40">' +
-    '<div class="hint">Или выберите из вариантов:</div>' +
-    '<div class="b-row" style="margin-top:8px;grid-template-columns:1fr 1fr">' + presets + "</div>" +
+    '<input id="setTitle" value="' + esc(S.title) + '" maxlength="40" placeholder="Как назовём наше приложение?">' +
+    '<div class="hint">Название общее: поменяете вы — обновится и у второго.</div>' +
 
     '<label class="f">Имена</label>' +
     '<input id="setMe" value="' + esc(S.names.me) + '" maxlength="24" placeholder="Твоё имя">' +
@@ -1695,6 +1689,7 @@ function saveSettings() {
   save();
   refreshHud();
   renderModes();
+  pushSoon();
   closeModal();
   toast("Сохранено");
 }
@@ -1824,6 +1819,7 @@ function syncPayload() {
   return {
     v: 1,
     r: Date.now(),
+    ti: S.title || "",
     tk: S.talk || {},
     dc: S.decisions || {},
     b: S.qBan || {},
@@ -1836,6 +1832,10 @@ function syncPayload() {
 function mergePayload(p) {
   if (!p || !Array.isArray(p.w)) return false;
   let changed = false;
+  if (typeof p.ti === "string" && p.ti.trim() && p.ti !== S.title) {
+    S.title = p.ti.slice(0, 40);
+    changed = true;
+  }
   if (p.tk && typeof p.tk === "object" && !Array.isArray(p.tk)) {
     if (!S.talk || typeof S.talk !== "object") S.talk = {};
     Object.keys(p.tk).forEach(function (name) {
@@ -2166,7 +2166,7 @@ function toast(msg) {
 
 /* ============ events ============ */
 document.addEventListener("click", function (ev) {
-  const t = ev.target.closest("[data-act],[data-mode],[data-rate],[data-title],[data-owner]");
+  const t = ev.target.closest("[data-act],[data-mode],[data-rate],[data-owner]");
   if (!t) return;
 
   if (t.dataset.owner) {
@@ -2179,16 +2179,6 @@ document.addEventListener("click", function (ev) {
   if (t.dataset.mode) { setMode(t.dataset.mode); return; }
 
   if (t.dataset.rate) { ev.preventDefault(); rate(t.dataset.rate); return; }
-
-  if (t.dataset.title) {
-    S.title = t.dataset.title;
-    save();
-    refreshHud();
-    $$("[data-title]").forEach(function (b) {
-      b.className = "btn" + (b.dataset.title === S.title ? " gold" : " ghost");
-    });
-    return;
-  }
 
   const act = t.dataset.act;
   if (!act) return;
